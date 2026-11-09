@@ -77,25 +77,7 @@ The following documents will accompany both solutions:
 
 Each approach will have its own branch containing the infrastructure as code, delivery pipeline, deployment configuration, and operational documentation. Its README will explain the approach and link to the decisions, runbook, handover, evidence, and demo recording.
 
-#### Approach A ([Single multi-AZ EKS cluster](https://github.com/heyohjayy/loreon-pay-infrastructure/tree/single-EKS-cluster))
-
-```text
-The application runs in one AWS EKS cluster, with its servers (worker nodes)
-distributed across several availability zones—separate locations within one AWS
-region. Dev, staging-qa, and production use separate namespaces within that same
-cluster. Terraform creates the infrastructure, Jenkins builds and deploys the
-application using Kubernetes manifests, and Prometheus and Grafana provide
-monitoring. Horizontal Pod Autoscaler (HPA) adjusts the number of application
-copies, while Karpenter adjusts worker-node capacity.
-```
-
-#### Approach B (Two multi-AZ EKS clusters)
-
-```text
-The complete application runs in two separate AWS EKS clusters in the same region.
-Each cluster has its own servers (worker nodes) distributed across several
-availability zones, so there are two clusters, each with a multi-AZ setup.
-Terraform creates the infrastructure, GitHub Actions builds and deploys the
-application using Helm, and CloudWatch provides monitoring. Each cluster has
-autoscaling, and Route 53 directs users to the application through load balancers.
-```
+| Approach | Summary |
+| --- | --- |
+| **Approach A ([Single multi-AZ EKS cluster](https://github.com/heyohjayy/loreon-pay-infrastructure/tree/single-EKS-cluster))** | `The application runs in one AWS EKS cluster, with its servers (worker nodes) distributed across several availability zones—separate locations within one AWS region. Dev, staging-qa, and production use separate namespaces within that same cluster. Terraform creates the infrastructure, Jenkins builds and deploys the application using Kubernetes manifests, and Prometheus and Grafana provide monitoring. Horizontal Pod Autoscaler (HPA) adjusts the number of application copies, while Karpenter adjusts worker-node capacity.` |
+| **Approach B (Two multi-AZ EKS clusters)** | `The complete application runs in two separate AWS EKS clusters in the same region. Each cluster has its own servers (worker nodes) distributed across several availability zones, so there are two clusters, each with a multi-AZ setup. Terraform creates the infrastructure, GitHub Actions builds and deploys the application using Helm, and CloudWatch provides monitoring. Each cluster has autoscaling, and Route 53 directs users to the application through load balancers.` |
