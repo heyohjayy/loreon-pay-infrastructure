@@ -55,7 +55,7 @@ The engagement is limited to one AWS region and two weeks of engineering time. T
 
 Defects may be fixed and configuration may be changed, but the deployment must not depend on rewriting the application.
 
-## Proposed solution
+# Proposed solution
 
 I will implement two solutions to give the client a choice of how to run Loreon Pay. The choice will depend on their budget, the failures they need to prepare for, and the experience of the team maintaining the platform. Each option will explain the design, its cost, and what it requires from the team. This will help the client compare the options and choose the one that fits their circumstances.
 
@@ -73,7 +73,7 @@ The following documents will accompany both solutions:
 
 </details>
 
-### Two approaches
+## Two approaches
 
 Each approach will have its own branch containing the infrastructure as code, delivery pipeline, deployment configuration, and operational documentation. Its README will explain the approach and link to the decisions, runbook, handover, evidence, and demo recording.
 
