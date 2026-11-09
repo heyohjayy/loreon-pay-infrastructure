@@ -1,0 +1,13 @@
+{
+  "name": "e2e",
+  "version": "1.0.0",
+  "description": "End-to-end tests for the Loreon Pay merchant journey",
+  "scripts": {
+    "execute": "cypress run"
+  },
+  "keywords": [],
+  "author": "",
+  "devDependencies": {
+    "cypress": "^13.17.0"
+  }
+}

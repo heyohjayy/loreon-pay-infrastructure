@@ -1,0 +1,35 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.idea
+.vscode
+
+# Local planning notes and reference pointers
+.local-notes/
+docs/LOCAL_VALIDATION.md
+docs/validation/
+
+# Build output (each service also carries its own .gitignore)
+target/
+node_modules/
+dist/
+*.log
+surefire-reports/
+test-results/
+coverage/
+cypress/screenshots/
+cypress/videos/
+
+# Secrets and state — never commit these
+.env
+.env.*
+*.tfvars
+*.tfstate*
+.terraform/
+kubeconfig_*
+
+# Helm
+Chart.lock
+**/charts/*.tgz
