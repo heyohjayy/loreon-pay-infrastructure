@@ -1,0 +1,63 @@
+# Solution A — Single multi-AZ EKS cluster
+
+Loreon Pay's single-cluster solution combines a three-AZ EKS architecture with Jenkins delivery, self-managed data services and AWS DynamoDB. It covers the path from application source to container images, deployment, monitoring and release recovery.
+
+This branch covers Solution A. The [main branch](https://github.com/heyohjayy/loreon-pay-infrastructure/tree/main) contains the client brief and the overview of both solutions.
+
+## 1. Architecture
+
+One VPC spans three availability zones in `eu-west-1` (Ireland). The layout places the public Application Load Balancer in public subnets and EKS workers in private subnets. All workers belong to the same cluster, with separate namespaces for dev, staging-qa and production.
+
+The data layer combines containerized MariaDB, PostgreSQL, Redis and RabbitMQ with AWS DynamoDB for carts. The [detailed architecture document](docs/ARCHITECTURE.md) explains the infrastructure layout, service connections, data storage and availability design.
+
+| Application architecture | Infrastructure architecture |
+| --- | --- |
+| [![Application services and dependencies](docs/architecture.svg)](docs/architecture.svg) | _Delineo infrastructure diagram._ |
+
+## 2. Live View
+
+_Video thumbnail and Google Drive recording link._
+
+## 3. Tools used
+
+| Area | Technology |
+| --- | --- |
+| Infrastructure as code | Terraform |
+| Application platform | One EKS cluster across three AZs |
+| CI/CD | Jenkins |
+| Application image registry | Docker Hub |
+| Deployment configuration | Kubernetes manifests |
+| Application scaling | Horizontal Pod Autoscaler (HPA) |
+| Worker-node scaling | Karpenter |
+| Databases and checkout state | MariaDB, PostgreSQL, Redis and AWS DynamoDB |
+| Messaging | RabbitMQ |
+| Monitoring | Prometheus and Grafana |
+
+## 4. Delivery and release recovery
+
+The delivery design connects Git, Jenkins, Docker Hub and Kubernetes:
+
+**Source revision → tests and security checks → image build → Docker Hub → Kubernetes rollout → live verification**
+
+Release identity comes from the source Git commit SHA, recorded image digests and deployment configuration. Application releases use rolling updates. Rollback selects an earlier release and restores its existing images and configuration from the release record.
+
+## 5. Scaling and monitoring
+
+As traffic increases, Horizontal Pod Autoscaler (HPA) adds application replicas when the configured utilization targets are exceeded. If those extra pods cannot fit on the existing workers, Karpenter provisions additional worker nodes that meet their resource and placement requirements. As demand falls, HPA reduces replica counts and Karpenter can consolidate underused capacity, within the configured scaling limits and disruption controls.
+
+Application replicas are distributed across AZs so a failure does not remove every copy of a service. The design also accounts for database replication and enough remaining capacity to serve traffic after an AZ failure. Autoscaling adds capacity as needed; the baseline capacity supports recovery while replacement workers start.
+
+Prometheus collects metrics such as request rates, response times, errors and resource usage from the application and cluster. Grafana presents those metrics in dashboards so the operating team can see traffic patterns, investigate failures and assess scaling behaviour. Alert rules identify conditions that need attention and route notifications to the team's selected destination.
+
+## 6. Documentation
+
+| Document | What it covers |
+| --- | --- |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Infrastructure layout, architecture diagrams, service connections, data storage and availability design |
+| [DECISIONS.md](DECISIONS.md) | Architecture choices, alternatives, trade-offs and the implications of changing those decisions |
+| [RUNBOOK.md](RUNBOOK.md) | Deployment, release verification, rollback, diagnosis, recovery and teardown |
+| [HANDOVER.md](HANDOVER.md) | Estimated and actual costs, operating responsibilities, risks and priorities for the team's next phase |
+| [EVIDENCE.md](docs/EVIDENCE.md) | Screenshots, GIFs and recordings of the delivery pipeline, security checks, deployment, monitoring and live verification |
+
+> [!NOTE]
+> Solution A addresses the client requirements described in the [main project brief](https://github.com/heyohjayy/loreon-pay-infrastructure/tree/main#the-brief) through a single multi-AZ EKS architecture, automated delivery, persistent data services, scaling, monitoring and operational handover. See the [Solution B overview](https://github.com/heyohjayy/loreon-pay-infrastructure/tree/main#two-approaches) for the alternative two-cluster architecture.
