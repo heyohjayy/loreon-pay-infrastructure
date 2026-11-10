@@ -1,4 +1,4 @@
-# Solution A — Design decisions
+# Design decisions
 
 ## 1. Architecture choices
 

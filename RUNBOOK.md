@@ -1,4 +1,4 @@
-# Solution A — Runbook
+# Runbook
 
 ## Deployment
 

@@ -1,4 +1,4 @@
-# Solution A — Handover
+# Handover
 
 ## Cost estimate
 

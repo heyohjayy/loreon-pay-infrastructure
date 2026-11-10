@@ -28,6 +28,8 @@ cypress/videos/
 *.tfvars
 *.tfstate*
 .terraform/
+.terraform.lock.info
+*.tfplan
 kubeconfig_*
 
 # Helm

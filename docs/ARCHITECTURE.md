@@ -1,4 +1,4 @@
-# Solution A — Architecture
+# Architecture
 
 [Return to the solution overview](../README.md)
 
@@ -22,6 +22,8 @@ AWS manages the EKS control plane separately from the worker nodes in our VPC. T
 | Infrastructure management | Terraform |
 | Application scaling | Horizontal Pod Autoscaler (HPA) |
 | Worker-node scaling | Karpenter |
+
+The infrastructure configuration is in the [Terraform directory](../infra/).
 
 Worker sizes and baseline capacity will be selected from the application, database and monitoring resource requirements. Three workers, one per zone, are a starting layout to assess rather than a capacity guarantee. The remaining workers must have enough capacity to support the required service after a failure.
 
