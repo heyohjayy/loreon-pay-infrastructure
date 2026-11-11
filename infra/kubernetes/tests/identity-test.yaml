@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: identity-test
+  namespace: dev
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: identity-test
+  namespace: dev
+spec:
+  serviceAccountName: identity-test
+  restartPolicy: Never
+  containers:
+    - name: aws-cli
+      image: public.ecr.aws/aws-cli/aws-cli:latest
+      command: ["/bin/sh", "-c", "aws sts get-caller-identity --region eu-west-1 && sleep 600"]

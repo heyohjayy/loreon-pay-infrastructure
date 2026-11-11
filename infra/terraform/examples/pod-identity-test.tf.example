@@ -1,0 +1,11 @@
+resource "aws_iam_role" "dev_identity_test" {
+  name               = "${var.cluster_name}-dev-identity-test-role"
+  assume_role_policy = data.aws_iam_policy_document.ebs_assume_role.json
+}
+
+resource "aws_eks_pod_identity_association" "dev_identity_test" {
+  cluster_name    = aws_eks_cluster.main.name
+  namespace       = "dev"
+  service_account = "identity-test"
+  role_arn        = aws_iam_role.dev_identity_test.arn
+}
