@@ -25,6 +25,7 @@ _Infrastructure diagram_
 ## Application and data services
 
 The application consists of five services and their data dependencies. The UI calls the catalog, carts, checkout, and orders services. Checkout sends activation requests to orders, which stores requests and publishes events. The application architecture diagram below shows these connections:
+
 ![Application services and dependencies](architecture.svg)
 
 The table identifies the dependency names and images in the application configuration. For the AWS deployment, the cart service uses managed DynamoDB in place of the local DynamoDB container.
