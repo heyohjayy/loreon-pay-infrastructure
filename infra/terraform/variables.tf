@@ -37,3 +37,15 @@ variable "node_instance_type" {
   type        = string
   default     = "m6i.xlarge"
 }
+
+variable "jenkins_instance_type" {
+  description = "EC2 instance type for the Jenkins controller and build agent."
+  type        = string
+  default     = "t3.medium"
+}
+
+variable "jenkins_root_volume_gib" {
+  description = "Size of the Jenkins host root volume in GiB."
+  type        = number
+  default     = 40
+}
