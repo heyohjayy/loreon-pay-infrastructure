@@ -1,6 +1,6 @@
 # Infrastructure
 
-The infrastructure runs in AWS Europe (Ireland) and is managed with Terraform. It includes the network, an Amazon EKS cluster, storage components, and a DynamoDB table for the cart service.
+The infrastructure runs in AWS Europe (Ireland). Terraform manages the network, EKS cluster, Jenkins host, and DynamoDB table. Kubernetes manifests define the environment namespaces and storage classes.
 
 ## Network and cluster
 
@@ -9,6 +9,23 @@ One VPC spans three Availability Zones. Each zone has a public subnet, a private
 The EKS cluster runs Kubernetes 1.35. Three managed node groups provide one `m6i.xlarge` worker in each zone. The workers run in private subnets. The Kubernetes API has private access enabled, and its public endpoint is restricted to configured IP addresses.
 
 The EBS CSI driver provides the cluster with access to Amazon EBS volumes. The EKS Pod Identity agent and an IAM role provide the driver with its AWS permissions.
+
+## Kubernetes environments and storage
+
+The `dev`, `staging-qa`, and `production` namespaces organize workloads by environment. The [namespace manifest](kubernetes/platform/namespaces.yaml) defines all three.
+
+The [StorageClass manifest](kubernetes/platform/storage-class.yaml) defines two encrypted `gp3` storage classes:
+
+| StorageClass | Purpose | Reclaim policy |
+| --- | --- | --- |
+| `loreon-gp3-database` | Database volumes | `Retain` preserves the volume for manual handling when its claim is deleted. |
+| `loreon-gp3-test` | Temporary test volumes | `Delete` removes the volume when its claim is deleted. |
+
+Both use `WaitForFirstConsumer`, allowing Kubernetes to provision the volume in a suitable Availability Zone when a pod is scheduled.
+
+## Jenkins host
+
+Jenkins runs on a dedicated `t3.medium` EC2 instance in a private subnet. The host has an encrypted root volume and an IAM role for AWS Systems Manager access. The instance has no public IP address; Session Manager provides access to the host.
 
 ## Cart storage
 
@@ -24,6 +41,7 @@ The `loreon-pay-production-carts` DynamoDB table stores cart items. It uses on-d
 | [eks.tf](terraform/eks.tf) | EKS cluster, managed node groups, and their IAM roles |
 | [storage.tf](terraform/storage.tf) | EBS CSI driver, Pod Identity agent, and storage permissions |
 | [dynamodb.tf](terraform/dynamodb.tf) | Cart table, customer index, recovery settings, and workload access |
+| [jenkins.tf](terraform/jenkins.tf) | Jenkins EC2 host, security group, and Systems Manager access |
 | [outputs.tf](terraform/outputs.tf) | Cluster, VPC, and subnet outputs |
 | [.terraform.lock.hcl](terraform/.terraform.lock.hcl) | Locked provider version and checksums |
 
