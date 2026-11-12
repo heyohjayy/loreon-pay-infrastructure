@@ -13,6 +13,7 @@ The [k8s](k8s/) directory contains the test workloads:
 | [secrets-test.yaml](k8s/secrets-test.yaml) | Checks that a pod can mount a test value from AWS Secrets Manager. |
 | [network-policy-test.yaml](k8s/network-policy-test.yaml) | Creates a client and server for a connectivity test. |
 | [network-policy-deny.yaml](k8s/network-policy-deny.yaml) | Blocks ingress to the test server to check that network policies are enforced. |
+| [karpenter-scale-test.yaml](k8s/karpenter-scale-test.yaml) | Requests a Karpenter-managed node to check node provisioning and cleanup. |
 
 ## Terraform
 

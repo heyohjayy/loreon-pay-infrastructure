@@ -1,6 +1,6 @@
 # Infrastructure
 
-The infrastructure runs in AWS Europe (Ireland). Terraform manages the network, EKS cluster, Jenkins host, and DynamoDB table. Kubernetes manifests define the environment namespaces and storage classes.
+The infrastructure runs in AWS Europe (Ireland). Terraform manages the network, EKS cluster, Jenkins host, DynamoDB table, and permissions for cluster controllers. Kubernetes manifests define the environment namespaces, storage classes, and platform components.
 
 ## Network and cluster
 
@@ -46,6 +46,8 @@ The `loreon-pay-production-carts` DynamoDB table stores cart items. It uses on-d
 | [secrets.tf](terraform/secrets.tf) | AWS Secrets Store CSI provider add-on |
 | [dynamodb.tf](terraform/dynamodb.tf) | Cart table, customer index, recovery settings, and workload access |
 | [jenkins.tf](terraform/jenkins.tf) | Jenkins EC2 host, security group, and Systems Manager access |
+| [load-balancer-controller.tf](terraform/load-balancer-controller.tf) | IAM permissions and Pod Identity for the AWS Load Balancer Controller |
+| [karpenter.tf](terraform/karpenter.tf) | Karpenter AWS resources, controller permissions, Pod Identity, and node access |
 | [outputs.tf](terraform/outputs.tf) | Cluster, VPC, and subnet outputs |
 | [.terraform.lock.hcl](terraform/.terraform.lock.hcl) | Locked provider version and checksums |
 

@@ -1,6 +1,6 @@
 # Kubernetes
 
-The [platform](platform/) directory contains the manifests for the cluster's namespaces and storage classes.
+The [platform](platform/) directory contains the manifests for the cluster's namespaces, storage classes, and platform components.
 
 ## Namespaces
 
@@ -18,3 +18,9 @@ Both classes use `WaitForFirstConsumer`. Kubernetes waits until a pod using the 
 | `loreon-gp3-test` | Temporary test volumes | `Delete` removes the dynamically provisioned volume when its claim is deleted. |
 
 Retaining a volume does not replace a backup. An EBS volume belongs to one Availability Zone; data recovery and availability also depend on the database's replication and backup configuration.
+
+## Platform controllers
+
+The [AWS Load Balancer Controller manifest](platform/controllers/load-balancer-controller.yaml) deploys the controller that manages AWS load balancers for Kubernetes Ingress resources. Its VPC ID is supplied when the manifest is applied.
+
+The [Karpenter configuration](platform/controllers/karpenter-nodepool.yaml) defines the EC2NodeClass and NodePool used to provision additional workers. It selects On-Demand `m6i.xlarge` instances, with an 8-vCPU NodePool limit; the AMI and cluster security group are supplied when the manifest is applied.

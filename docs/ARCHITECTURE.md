@@ -19,6 +19,9 @@ The following table describes the infrastructure managed through Terraform. The 
 | Cluster access | Private Kubernetes API access and a public API endpoint restricted to configured IP addresses |
 | Cluster storage | EBS CSI driver, EKS Pod Identity agent, and an IAM role for the driver |
 | Cart storage | On-demand DynamoDB table, customer index, point-in-time recovery, and scoped workload access through EKS Pod Identity |
+| Cluster networking | Amazon VPC CNI EKS add-on with Kubernetes network-policy support enabled |
+| Secrets integration | AWS Secrets Store CSI driver and provider EKS add-on for mounting Secrets Manager values in workloads |
+| Jenkins host | Private `t3.medium` EC2 instance, encrypted `gp3` root volume, security group, and IAM role for Systems Manager access |
 
 _Infrastructure diagram_
 
