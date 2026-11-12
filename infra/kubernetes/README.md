@@ -1,0 +1,20 @@
+# Kubernetes
+
+The [platform](platform/) directory contains the manifests for the cluster's namespaces and storage classes.
+
+## Namespaces
+
+[namespaces.yaml](platform/namespaces.yaml) creates three namespaces: `dev`, `staging-qa`, and `production`. These organize workloads by environment, so development and testing can be carried out separately from production. Access controls and network policies provide additional boundaries between them.
+
+## Storage classes
+
+[storage-class.yaml](platform/storage-class.yaml) defines two storage classes backed by encrypted Amazon EBS `gp3` volumes. A workload requests storage through a PersistentVolumeClaim (PVC); the EBS CSI driver provisions a volume for that claim.
+
+Both classes use `WaitForFirstConsumer`. Kubernetes waits until a pod using the claim is scheduled before provisioning its volume, so the volume is created in the same Availability Zone as the pod. Both classes also allow volume expansion.
+
+| Storage class | Use | Reclaim policy |
+| --- | --- | --- |
+| `loreon-gp3-database` | Database volumes | `Retain` keeps the volume for manual recovery or cleanup when its claim is deleted. |
+| `loreon-gp3-test` | Temporary test volumes | `Delete` removes the dynamically provisioned volume when its claim is deleted. |
+
+Retaining a volume does not replace a backup. An EBS volume belongs to one Availability Zone; data recovery and availability also depend on the database's replication and backup configuration.
