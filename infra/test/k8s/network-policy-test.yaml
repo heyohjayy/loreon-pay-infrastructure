@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: netpol-server
+  namespace: dev
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: netpol-server
+  template:
+    metadata:
+      labels:
+        app: netpol-server
+    spec:
+      containers:
+        - name: server
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: netpol-server
+  namespace: dev
+spec:
+  selector:
+    app: netpol-server
+  ports:
+    - port: 80
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: netpol-client
+  namespace: dev
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: netpol-client
+  template:
+    metadata:
+      labels:
+        app: netpol-client
+    spec:
+      containers:
+        - name: client
+          image: busybox:1.36
+          command: ["sh", "-c", "sleep 3600"]
