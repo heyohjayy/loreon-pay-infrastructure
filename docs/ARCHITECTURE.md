@@ -64,7 +64,7 @@ AWS Secrets Manager and workload identity provide access to credentials and AWS 
 
 ## Scaling and releases
 
-Horizontal Pod Autoscaler (HPA) adjusts application replica counts. Karpenter provisions worker capacity for pods that cannot be scheduled on existing nodes. Resource requests, placement constraints, and disruption controls govern workload placement across AZs.
+Metrics Server supplies current CPU and memory usage to Kubernetes. Horizontal Pod Autoscaler (HPA) uses these metrics to adjust application replica counts. Karpenter provisions worker capacity for pods that cannot be scheduled on existing nodes. Resource requests, placement constraints, and disruption controls govern workload placement across AZs.
 
 Application Deployments use rolling updates. Rollback selects a previous release by Git SHA and restores its recorded images and configuration. Schema changes remain compatible with the release retained for recovery.
 

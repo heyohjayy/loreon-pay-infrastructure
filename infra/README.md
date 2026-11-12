@@ -12,6 +12,8 @@ The EBS CSI driver provides the cluster with access to Amazon EBS volumes. The E
 
 The Amazon VPC CNI add-on provides pod networking and supports Kubernetes network policies. The AWS Secrets Store CSI provider gives workloads access to values stored in AWS Secrets Manager using workload-specific permissions.
 
+The Metrics Server add-on supplies current pod and node CPU and memory usage to Kubernetes. Horizontal Pod Autoscalers use these readings to adjust application replica counts.
+
 ## Kubernetes environments and storage
 
 The `dev`, `staging-qa`, and `production` namespaces organize workloads by environment. The [namespace manifest](kubernetes/platform/namespaces.yaml) defines all three.
@@ -44,6 +46,7 @@ The `loreon-pay-production-carts` DynamoDB table stores cart items. It uses on-d
 | [storage.tf](terraform/storage.tf) | EBS CSI driver, Pod Identity agent, and storage permissions |
 | [network-policy.tf](terraform/network-policy.tf) | VPC CNI add-on and network-policy support |
 | [secrets.tf](terraform/secrets.tf) | AWS Secrets Store CSI provider add-on |
+| [metrics-server.tf](terraform/metrics-server.tf) | Metrics Server add-on for Kubernetes resource metrics and HPA |
 | [dynamodb.tf](terraform/dynamodb.tf) | Cart table, customer index, recovery settings, and workload access |
 | [jenkins.tf](terraform/jenkins.tf) | Jenkins EC2 host, security group, and Systems Manager access |
 | [load-balancer-controller.tf](terraform/load-balancer-controller.tf) | IAM permissions and Pod Identity for the AWS Load Balancer Controller |
