@@ -10,6 +10,8 @@ The EKS cluster runs Kubernetes 1.35. Three managed node groups provide one `m6i
 
 The EBS CSI driver provides the cluster with access to Amazon EBS volumes. The EKS Pod Identity agent and an IAM role provide the driver with its AWS permissions.
 
+The Amazon VPC CNI add-on provides pod networking and supports Kubernetes network policies. The AWS Secrets Store CSI provider gives workloads access to values stored in AWS Secrets Manager using workload-specific permissions.
+
 ## Kubernetes environments and storage
 
 The `dev`, `staging-qa`, and `production` namespaces organize workloads by environment. The [namespace manifest](kubernetes/platform/namespaces.yaml) defines all three.
@@ -40,6 +42,8 @@ The `loreon-pay-production-carts` DynamoDB table stores cart items. It uses on-d
 | [network.tf](terraform/network.tf) | VPC, subnets, gateways, IP addresses, and routing |
 | [eks.tf](terraform/eks.tf) | EKS cluster, managed node groups, and their IAM roles |
 | [storage.tf](terraform/storage.tf) | EBS CSI driver, Pod Identity agent, and storage permissions |
+| [network-policy.tf](terraform/network-policy.tf) | VPC CNI add-on and network-policy support |
+| [secrets.tf](terraform/secrets.tf) | AWS Secrets Store CSI provider add-on |
 | [dynamodb.tf](terraform/dynamodb.tf) | Cart table, customer index, recovery settings, and workload access |
 | [jenkins.tf](terraform/jenkins.tf) | Jenkins EC2 host, security group, and Systems Manager access |
 | [outputs.tf](terraform/outputs.tf) | Cluster, VPC, and subnet outputs |

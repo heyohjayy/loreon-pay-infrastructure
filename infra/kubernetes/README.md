@@ -4,7 +4,7 @@ The [platform](platform/) directory contains the manifests for the cluster's nam
 
 ## Namespaces
 
-[namespaces.yaml](platform/namespaces.yaml) creates three namespaces: `dev`, `staging-qa`, and `production`. These organize workloads by environment, so development and testing can be carried out separately from production. Access controls and network policies provide additional boundaries between them.
+[namespaces.yaml](platform/namespaces.yaml) creates three namespaces: `dev`, `staging-qa`, and `production`. These organize workloads by environment, so development and testing can be carried out separately from production. Namespace separation can be reinforced with access controls and network policies configured for the workloads.
 
 ## Storage classes
 
