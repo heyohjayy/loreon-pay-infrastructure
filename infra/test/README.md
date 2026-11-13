@@ -1,12 +1,12 @@
 # Infrastructure tests
 
-These files create temporary resources to check that the cluster's storage, workload identity, secrets access, and network policies work as expected.
+These files provide repeatable checks for cluster capabilities and data service connectivity. The catalog script also configures the development database login.
 
 ## Kubernetes
 
-The [k8s](k8s/) directory contains the test workloads:
+The [k8s](k8s/) directory contains test manifests and the catalog setup and test script:
 
-| Manifest | Purpose |
+| File | Purpose |
 | --- | --- |
 | [storage-test.yaml](k8s/storage-test.yaml) | Creates a pod and claim to check EBS provisioning and data persistence after a pod is replaced. |
 | [identity-test.yaml](k8s/identity-test.yaml) | Runs an AWS CLI pod with a test service account to check its Pod Identity role. |
@@ -14,6 +14,8 @@ The [k8s](k8s/) directory contains the test workloads:
 | [network-policy-test.yaml](k8s/network-policy-test.yaml) | Creates a client and server for a connectivity test. |
 | [network-policy-deny.yaml](k8s/network-policy-deny.yaml) | Blocks ingress to the test server to check that network policies are enforced. |
 | [karpenter-scale-test.yaml](k8s/karpenter-scale-test.yaml) | Requests a Karpenter-managed node to check node provisioning and cleanup. |
+| [catalog-rds-client.yaml](k8s/catalog-rds-client.yaml) | Provides a temporary MariaDB client pod for checking the dev catalog database. |
+| [catalog-rds-test.ps1](k8s/catalog-rds-test.ps1) | Configures the dev catalog application's database login and runs a temporary read/write test over TLS. |
 
 ## Terraform
 

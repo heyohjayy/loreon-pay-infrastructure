@@ -19,6 +19,7 @@ The following table describes the infrastructure managed through Terraform. The 
 | Cluster access | Private Kubernetes API access and a public API endpoint restricted to configured IP addresses |
 | Cluster storage | EBS CSI driver, EKS Pod Identity agent, and an IAM role for the driver |
 | Cart storage | On-demand DynamoDB table, customer index, point-in-time recovery, and scoped workload access through EKS Pod Identity |
+| Catalog storage | Development RDS for MariaDB definition with private network access, encrypted storage, and RDS-managed administrator credentials |
 | Cluster networking | Amazon VPC CNI EKS add-on with Kubernetes network-policy support enabled |
 | Secrets integration | AWS Secrets Store CSI driver and provider EKS add-on for mounting Secrets Manager values in workloads |
 | Jenkins host | Private `t3.medium` EC2 instance, encrypted `gp3` root volume, security group, and IAM role for Systems Manager access |
@@ -31,7 +32,7 @@ The application consists of five services and their data dependencies. The UI ca
 
 ![Application services and dependencies](architecture.svg)
 
-The table identifies the dependency names and images in the application configuration. For the AWS deployment, the cart service uses managed DynamoDB in place of the local DynamoDB container.
+The diagram and table identify the dependency names and images supplied for local development. In the AWS deployment, the catalog uses Amazon RDS for MariaDB in place of the MariaDB container, and the cart service uses managed DynamoDB in place of the local DynamoDB container.
 
 | Application service | Dependency name | Supplied image | Purpose |
 | --- | --- | --- | --- |
@@ -43,9 +44,11 @@ The table identifies the dependency names and images in the application configur
 
 ## Persistence and availability
 
-The data architecture uses self-managed MariaDB, PostgreSQL, Redis, and RabbitMQ alongside AWS DynamoDB. Database and broker replicas use persistent storage and service-specific replication and failover mechanisms. Production and non-production environments have separate data and access permissions.
+The target data architecture uses Amazon RDS for MariaDB and AWS DynamoDB alongside self-managed PostgreSQL, Redis, and RabbitMQ. The production design calls for persistent storage and service-specific replication and failover, with separate data and access permissions for production and non-production environments.
 
-RabbitMQ quorum queues use three members across separate AZs to maintain a majority after the loss of one AZ. DynamoDB stores cart data across multiple AZs and has point-in-time recovery enabled. Backups and restoration procedures complement replication.
+The development RDS definition uses a single Availability Zone for the short-lived test environment. Production is planned to use an RDS Multi-AZ DB instance, with a primary database and a standby in another Availability Zone; that production configuration and its failover remain to be implemented and verified.
+
+RabbitMQ is planned to use quorum queues with three members across separate AZs to maintain a majority after the loss of one AZ. DynamoDB stores cart data across multiple AZs and has point-in-time recovery enabled. Backups and restoration procedures complement replication.
 
 ## Container builds and delivery
 

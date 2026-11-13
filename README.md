@@ -1,6 +1,6 @@
 # Solution A — Single multi-AZ EKS cluster
 
-Loreon Pay's single-cluster solution combines a three-AZ EKS architecture with Jenkins delivery, self-managed data services and AWS DynamoDB. It covers the path from application source to container images, deployment, monitoring and release recovery.
+Loreon Pay's single-cluster solution combines a three-AZ EKS architecture with Jenkins delivery, Amazon RDS for MariaDB, self-managed data services and AWS DynamoDB. It covers the path from application source to container images, deployment, monitoring and release recovery.
 
 This branch covers Solution A. The [main branch](https://github.com/heyohjayy/loreon-pay-infrastructure/tree/main) contains the client brief and the overview of both solutions.
 
@@ -8,11 +8,13 @@ This branch covers Solution A. The [main branch](https://github.com/heyohjayy/lo
 
 One VPC spans three availability zones in `eu-west-1` (Ireland). The layout places the public Application Load Balancer in public subnets and EKS workers in private subnets. All workers belong to the same cluster, with separate namespaces for dev, staging-qa and production.
 
-The data layer combines containerized MariaDB, PostgreSQL, Redis and RabbitMQ with AWS DynamoDB for carts. The [detailed architecture document](docs/ARCHITECTURE.md) explains the infrastructure layout, service connections, data storage and availability design.
+The data layer is designed to use Amazon RDS for MariaDB for the catalog and AWS DynamoDB for carts, alongside containerized PostgreSQL, Redis and RabbitMQ. The [detailed architecture document](docs/ARCHITECTURE.md) explains the infrastructure layout, service connections, data storage and availability design.
 
 | Application architecture | Infrastructure architecture |
 | --- | --- |
 | [![Application services and dependencies](docs/architecture.svg)](docs/architecture.svg) | _Delineo infrastructure diagram._ |
+
+The application diagram shows the supplied local dependencies. In AWS, the catalog uses RDS for MariaDB and carts use managed DynamoDB.
 
 ## 2. Live View
 
@@ -29,7 +31,7 @@ _Video thumbnail and Google Drive recording link._
 | Deployment configuration | Kubernetes manifests |
 | Application scaling | Horizontal Pod Autoscaler (HPA) |
 | Worker-node scaling | Karpenter |
-| Databases and checkout state | MariaDB, PostgreSQL, Redis and AWS DynamoDB |
+| Databases and checkout state | Amazon RDS for MariaDB, PostgreSQL, Redis and AWS DynamoDB |
 | Messaging | RabbitMQ |
 | Monitoring | Prometheus and Grafana |
 

@@ -12,6 +12,8 @@ The [platform](platform/) directory contains the manifests for the cluster's nam
 
 Both classes use `WaitForFirstConsumer`. Kubernetes waits until a pod using the claim is scheduled before provisioning its volume, so the volume is created in the same Availability Zone as the pod. Both classes also allow volume expansion.
 
+`loreon-gp3-database` is the default class for claims that do not specify a storage class. Its `Retain` policy keeps their volumes after the claims are deleted, so those volumes require manual cleanup when no longer needed.
+
 | Storage class | Use | Reclaim policy |
 | --- | --- | --- |
 | `loreon-gp3-database` | Database volumes | `Retain` keeps the volume for manual recovery or cleanup when its claim is deleted. |

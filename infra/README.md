@@ -25,7 +25,7 @@ The [StorageClass manifest](kubernetes/platform/storage-class.yaml) defines two 
 | `loreon-gp3-database` | Database volumes | `Retain` preserves the volume for manual handling when its claim is deleted. |
 | `loreon-gp3-test` | Temporary test volumes | `Delete` removes the volume when its claim is deleted. |
 
-Both use `WaitForFirstConsumer`, allowing Kubernetes to provision the volume in a suitable Availability Zone when a pod is scheduled.
+Both use `WaitForFirstConsumer`, allowing Kubernetes to provision the volume in a suitable Availability Zone when a pod is scheduled. `loreon-gp3-database` is the default for claims that do not specify a storage class; its retained volumes require manual cleanup when no longer needed.
 
 ## Jenkins host
 
@@ -33,7 +33,7 @@ Jenkins runs on a dedicated `t3.medium` EC2 instance in a private subnet. The ho
 
 ## Cart storage
 
-The `loreon-pay-production-carts` DynamoDB table stores cart items. It uses on-demand billing, an index for customer lookups, and point-in-time recovery. A dedicated IAM role and EKS Pod Identity association grant the production cart service access to the table.
+Separate DynamoDB tables store cart items for `dev`, `staging-qa`, and `production`. Each table uses on-demand billing, an index for customer lookups, and point-in-time recovery. Each environment has its own IAM role and EKS Pod Identity association, granting its `carts` service account access to that environment's table.
 
 ## Terraform files
 
@@ -46,8 +46,11 @@ The `loreon-pay-production-carts` DynamoDB table stores cart items. It uses on-d
 | [storage.tf](terraform/storage.tf) | EBS CSI driver, Pod Identity agent, and storage permissions |
 | [network-policy.tf](terraform/network-policy.tf) | VPC CNI add-on and network-policy support |
 | [secrets.tf](terraform/secrets.tf) | AWS Secrets Store CSI provider add-on |
+| [catalog-secrets.tf](terraform/catalog-secrets.tf) | Secrets Manager entry for the development catalog database credentials |
+| [catalog-rds.tf](terraform/catalog-rds.tf) | Development catalog database, its private network access, and TLS settings |
 | [metrics-server.tf](terraform/metrics-server.tf) | Metrics Server add-on for Kubernetes resource metrics and HPA |
 | [dynamodb.tf](terraform/dynamodb.tf) | Cart table, customer index, recovery settings, and workload access |
+| [dynamodb-nonproduction.tf](terraform/dynamodb-nonproduction.tf) | Separate development and staging cart tables and workload access |
 | [jenkins.tf](terraform/jenkins.tf) | Jenkins EC2 host, security group, and Systems Manager access |
 | [load-balancer-controller.tf](terraform/load-balancer-controller.tf) | IAM permissions and Pod Identity for the AWS Load Balancer Controller |
 | [karpenter.tf](terraform/karpenter.tf) | Karpenter AWS resources, controller permissions, Pod Identity, and node access |
