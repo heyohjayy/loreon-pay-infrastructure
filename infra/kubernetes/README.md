@@ -21,6 +21,10 @@ Both classes use `WaitForFirstConsumer`. Kubernetes waits until a pod using the 
 
 Retaining a volume does not replace a backup. An EBS volume belongs to one Availability Zone; data recovery and availability also depend on the database's replication and backup configuration.
 
+## Data services
+
+The [data directory](data/) contains the development orders PostgreSQL configuration and its credential setup script. PostgreSQL stores its data on an EBS volume and reads its passwords from AWS Secrets Manager through Pod Identity.
+
 ## Platform controllers
 
 The [AWS Load Balancer Controller manifest](platform/controllers/load-balancer-controller.yaml) deploys the controller that manages AWS load balancers for Kubernetes Ingress resources. Its VPC ID is supplied when the manifest is applied.

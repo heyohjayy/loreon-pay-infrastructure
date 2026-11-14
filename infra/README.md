@@ -48,6 +48,7 @@ Separate DynamoDB tables store cart items for `dev`, `staging-qa`, and `producti
 | [secrets.tf](terraform/secrets.tf) | AWS Secrets Store CSI provider add-on |
 | [catalog-secrets.tf](terraform/catalog-secrets.tf) | Secrets Manager entry for the development catalog database credentials |
 | [catalog-rds.tf](terraform/catalog-rds.tf) | Development catalog database, its private network access, and TLS settings |
+| [orders-postgres.tf](terraform/orders-postgres.tf) | Development orders database secrets and Pod Identity access |
 | [metrics-server.tf](terraform/metrics-server.tf) | Metrics Server add-on for Kubernetes resource metrics and HPA |
 | [dynamodb.tf](terraform/dynamodb.tf) | Cart table, customer index, recovery settings, and workload access |
 | [dynamodb-nonproduction.tf](terraform/dynamodb-nonproduction.tf) | Separate development and staging cart tables and workload access |

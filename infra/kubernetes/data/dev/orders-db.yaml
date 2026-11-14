@@ -1,0 +1,133 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: orders-db
+  namespace: dev
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: orders-db-secrets
+  namespace: dev
+spec:
+  provider: aws
+  parameters:
+    usePodIdentity: "true"
+    region: eu-west-1
+    objects: |
+      - objectName: "loreon-pay/dev/orders-db-admin"
+        objectType: "secretsmanager"
+        objectAlias: "admin-password"
+      - objectName: "loreon-pay/dev/orders-db"
+        objectType: "secretsmanager"
+        objectAlias: "app-password"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orders-db-init
+  namespace: dev
+data:
+  01-create-orders-user.sh: |
+    #!/usr/bin/env bash
+    set -eu
+
+    # PostgreSQL runs this script once, when its data directory is first created.
+    # The orders application gets its own non-administrator database login.
+    export ORDERS_APP_PASSWORD="$(cat /mnt/orders-secrets/app-password)"
+    psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -v ON_ERROR_STOP=1 <<'SQL'
+    \getenv app_password ORDERS_APP_PASSWORD
+    CREATE ROLE orders_user LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD :'app_password';
+    REVOKE ALL ON DATABASE orders FROM PUBLIC;
+    GRANT CONNECT, TEMPORARY ON DATABASE orders TO orders_user;
+    GRANT USAGE, CREATE ON SCHEMA public TO orders_user;
+    SQL
+    unset ORDERS_APP_PASSWORD
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders-db
+  namespace: dev
+spec:
+  clusterIP: None
+  selector:
+    app: orders-db
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: orders-db
+  namespace: dev
+spec:
+  serviceName: orders-db
+  replicas: 1
+  selector:
+    matchLabels:
+      app: orders-db
+  template:
+    metadata:
+      labels:
+        app: orders-db
+    spec:
+      serviceAccountName: orders-db
+      automountServiceAccountToken: false
+      containers:
+        - name: postgres
+          image: postgres:16.16
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              value: postgres
+            - name: POSTGRES_DB
+              value: orders
+            - name: POSTGRES_PASSWORD_FILE
+              value: /mnt/orders-secrets/admin-password
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "orders"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: secrets
+              mountPath: /mnt/orders-secrets
+              readOnly: true
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+      volumes:
+        - name: secrets
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: orders-db-secrets
+        - name: init
+          configMap:
+            name: orders-db-init
+            defaultMode: 493
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: loreon-gp3-database
+        resources:
+          requests:
+            storage: 5Gi
