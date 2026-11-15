@@ -23,7 +23,7 @@ Retaining a volume does not replace a backup. An EBS volume belongs to one Avail
 
 ## Data services
 
-The [data directory](data/) contains the development orders PostgreSQL configuration and its credential setup script. PostgreSQL stores its data on an EBS volume and reads its passwords from AWS Secrets Manager through Pod Identity.
+The [data directory](data/) contains development configurations for orders PostgreSQL and checkout Redis, along with their credential setup scripts. Both use EBS storage and read their passwords from AWS Secrets Manager through Pod Identity.
 
 ## Platform controllers
 

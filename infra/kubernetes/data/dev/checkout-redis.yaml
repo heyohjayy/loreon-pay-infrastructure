@@ -1,0 +1,127 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: checkout-redis
+  namespace: dev
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: checkout-redis-secrets
+  namespace: dev
+spec:
+  provider: aws
+  parameters:
+    usePodIdentity: "true"
+    region: eu-west-1
+    objects: |
+      - objectName: "loreon-pay/dev/checkout-redis"
+        objectType: "secretsmanager"
+        objectAlias: "password"
+---
+# The checkout application connects to this internal service on port 6379.
+apiVersion: v1
+kind: Service
+metadata:
+  name: checkout-redis
+  namespace: dev
+spec:
+  selector:
+    app: checkout-redis
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: checkout-redis
+  namespace: dev
+spec:
+  serviceName: checkout-redis
+  replicas: 1
+  selector:
+    matchLabels:
+      app: checkout-redis
+  template:
+    metadata:
+      labels:
+        app: checkout-redis
+    spec:
+      serviceAccountName: checkout-redis
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: redis
+          image: redis:6.0-alpine
+          ports:
+            - name: redis
+              containerPort: 6379
+          # The password is read from the mounted secret into a memory-backed
+          # configuration file. It is not placed in the process arguments.
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              password="$(cat /mnt/redis-secrets/password)"
+              # The initializer writes a 64-character hexadecimal password.
+              # Reject unexpected content before adding it to redis.conf.
+              case "$password" in
+                ''|*[!0-9a-f]*) echo 'Unexpected Redis password format.' >&2; exit 1 ;;
+              esac
+              test "${#password}" -eq 64
+              umask 077
+              printf 'bind 0.0.0.0\nprotected-mode yes\nport 6379\ndir /data\nappendonly yes\nappendfsync everysec\nrequirepass %s\n' "$password" > /run/redis/redis.conf
+              unset password
+              exec redis-server /run/redis/redis.conf
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -ec
+                - 'REDISCLI_AUTH="$(cat /mnt/redis-secrets/password)" redis-cli ping | grep -qx PONG'
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 384Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: secrets
+              mountPath: /mnt/redis-secrets
+              readOnly: true
+            - name: runtime-config
+              mountPath: /run/redis
+      volumes:
+        - name: secrets
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: checkout-redis-secrets
+        - name: runtime-config
+          emptyDir:
+            medium: Memory
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: loreon-gp3-database
+        resources:
+          requests:
+            storage: 5Gi
