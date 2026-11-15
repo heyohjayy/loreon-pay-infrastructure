@@ -17,6 +17,7 @@ The [k8s](k8s/) directory contains test manifests and the catalog setup and test
 | [catalog-rds-client.yaml](k8s/catalog-rds-client.yaml) | Provides a temporary MariaDB client pod for checking the dev catalog database. |
 | [catalog-rds-test.ps1](k8s/catalog-rds-test.ps1) | Configures the dev catalog application's database login and runs a temporary read/write test over TLS. |
 | [catalog-rds-test.py](k8s/catalog-rds-test.py) | Provides the same catalog setup and TLS test for a Python-based workflow. |
+| [rabbitmq-quorum-test.yaml](k8s/rabbitmq-quorum-test.yaml) | Runs a temporary dev check of a three-member quorum queue and message delivery. |
 
 ## Terraform
 

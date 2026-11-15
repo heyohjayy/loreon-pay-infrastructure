@@ -1,0 +1,126 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: rabbitmq-quorum-test
+  namespace: dev
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+  containers:
+    - name: test
+      image: python:3.13-alpine
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        requests:
+          cpu: 25m
+          memory: 64Mi
+        limits:
+          memory: 128Mi
+      volumeMounts:
+        - name: credentials
+          mountPath: /credentials
+          readOnly: true
+      command: ["python3", "-c"]
+      args:
+        - |
+          import base64
+          import json
+          import sys
+          import time
+          import urllib.error
+          import urllib.request
+          import uuid
+          from pathlib import Path
+
+          # Use the mounted administrator login without printing it.
+          user = Path('/credentials/username').read_text().strip()
+          password = Path('/credentials/password').read_text().strip()
+          token = base64.b64encode(f'{user}:{password}'.encode()).decode()
+          base = 'http://rabbitmq.dev.svc:15672/api'
+          queue = 'loreon-test-' + uuid.uuid4().hex
+          queue_path = f'/queues/%2F/{queue}'
+
+          def request(method, path, data=None):
+              body = json.dumps(data).encode() if data is not None else None
+              headers = {'Authorization': f'Basic {token}', 'Content-Type': 'application/json'}
+              req = urllib.request.Request(base + path, data=body, headers=headers, method=method)
+              try:
+                  with urllib.request.urlopen(req, timeout=10) as response:
+                      content = response.read()
+                  if method in ('PUT', 'DELETE'):
+                      return None
+                  return json.loads(content) if content else None
+              except urllib.error.HTTPError as error:
+                  raise RuntimeError(f'RabbitMQ {method} request failed: HTTP {error.code}') from error
+
+          created = False
+          error = None
+          try:
+              # A unique quorum queue expires after five minutes if interrupted.
+              request('PUT', queue_path, {
+                  'durable': True,
+                  'auto_delete': False,
+                  'arguments': {
+                      'x-queue-type': 'quorum',
+                      'x-quorum-initial-group-size': 3,
+                      'x-expires': 300000,
+                  },
+              })
+              created = True
+
+              # Management statistics can take a few seconds to report all members.
+              for attempt in range(15):
+                  details = request('GET', queue_path)
+                  if (details.get('type') == 'quorum'
+                          and len(set(details.get('members', []))) == 3
+                          and len(set(details.get('online', []))) == 3):
+                      break
+                  time.sleep(1)
+              else:
+                  raise RuntimeError('The test queue did not report three online members.')
+
+              # Publish one persistent message and read it back through RabbitMQ.
+              result = request('POST', '/exchanges/%2F/amq.default/publish', {
+                  'properties': {'delivery_mode': 2},
+                  'routing_key': queue,
+                  'payload': 'RABBITMQ_TEST_OK',
+                  'payload_encoding': 'string',
+              })
+              if not result.get('routed'):
+                  raise RuntimeError('The test message was not routed to its queue.')
+              messages = request('POST', queue_path + '/get', {
+                  'count': 1, 'ackmode': 'ack_requeue_false', 'encoding': 'auto', 'truncate': 50000,
+              })
+              if len(messages) != 1 or messages[0].get('payload') != 'RABBITMQ_TEST_OK':
+                  raise RuntimeError('The expected test message was not received.')
+          except Exception as failure:
+              error = failure
+          finally:
+              # Delete only the uniquely named queue created for this test.
+              if created:
+                  try:
+                      request('DELETE', queue_path)
+                  except Exception:
+                      if error is None:
+                          error = RuntimeError('The test queue could not be deleted.')
+
+          if error:
+              print(f'RABBITMQ_TEST_FAILED: {error}', file=sys.stderr)
+              sys.exit(1)
+          print('RABBITMQ_TEST_OK')
+  volumes:
+    - name: credentials
+      secret:
+        secretName: rabbitmq-admin-credentials
+        items:
+          - key: username
+            path: username
+          - key: password
+            path: password
