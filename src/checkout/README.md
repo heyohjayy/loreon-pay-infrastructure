@@ -15,8 +15,16 @@ The following environment variables are available for configuring the service:
 | `PORT`                                  | The port which the server will listen on                                 | `8080`      |
 | `LOREONPAY_CHECKOUT_PERSISTENCE_PROVIDER`  | The persistence provider to use, can be `in-memory` or `redis`.          | `in-memory` |
 | `LOREONPAY_CHECKOUT_PERSISTENCE_REDIS_URL` | The endpoint of the Redis server used to store state.                    | `""`        |
+| `LOREONPAY_CHECKOUT_PERSISTENCE_REDIS_PASSWORD_FILE` | File containing the Redis password; use with a URL that has no password. | `""` |
 | `LOREONPAY_CHECKOUT_ENDPOINTS_ORDERS`      | The endpoint of the orders API. If empty uses a mock implementation      | `""`        |
 | `LOREONPAY_CHECKOUT_SHIPPING_NAME_PREFIX`  | A string prefix that can be applied to the names of the shipping options | `""`        |
+
+## Credential handling tests
+
+[redis-display-endpoint.spec.ts](src/redis-display-endpoint.spec.ts) checks
+that the topology display helper removes credentials. [configuration.spec.ts](src/config/configuration.spec.ts)
+checks password-file handling with temporary sample values. Neither test needs
+a Redis server.
 
 ## Endpoints
 

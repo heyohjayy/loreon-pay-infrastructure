@@ -16,13 +16,49 @@
  * SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
+import { readFileSync } from 'node:fs';
+
+// The CSI driver mounts the Redis password as a file. Keep supporting an
+// existing complete URL for local Docker Compose and other deployments.
+export function redisUrlWithPasswordFile(url: string, path?: string): string {
+  if (!path || !url) {
+    return url;
+  }
+
+  const password = readFileSync(path, 'utf8');
+  if (!password) {
+    throw new Error('The Redis password file is empty');
+  }
+
+  let endpoint: URL;
+  try {
+    endpoint = new URL(url);
+  } catch {
+    throw new Error('The Redis URL is invalid');
+  }
+  if (!['redis:', 'rediss:'].includes(endpoint.protocol) || !endpoint.hostname) {
+    throw new Error('The Redis URL must use redis:// or rediss://');
+  }
+  if (endpoint.password) {
+    throw new Error('Use either a Redis URL password or a password file');
+  }
+  endpoint.password = password;
+  return endpoint.toString();
+}
+
 export default () => ({
   persistence: {
     provider: process.env.LOREONPAY_CHECKOUT_PERSISTENCE_PROVIDER || 'in-memory',
     redis: {
-      url: process.env.LOREONPAY_CHECKOUT_PERSISTENCE_REDIS_URL || '',
+      url: redisUrlWithPasswordFile(
+        process.env.LOREONPAY_CHECKOUT_PERSISTENCE_REDIS_URL || '',
+        process.env.LOREONPAY_CHECKOUT_PERSISTENCE_REDIS_PASSWORD_FILE,
+      ),
       reader: {
-        url: process.env.LOREONPAY_CHECKOUT_PERSISTENCE_REDIS_READER_URL || '',
+        url: redisUrlWithPasswordFile(
+          process.env.LOREONPAY_CHECKOUT_PERSISTENCE_REDIS_READER_URL || '',
+          process.env.LOREONPAY_CHECKOUT_PERSISTENCE_REDIS_PASSWORD_FILE,
+        ),
       },
     },
   },

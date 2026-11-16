@@ -18,7 +18,22 @@ The following environment variables are available for configuring the service:
 | LOREONPAY_CATALOG_PERSISTENCE_DB_NAME         | Database name                                                   | `catalogdb`    |
 | LOREONPAY_CATALOG_PERSISTENCE_USER            | Database user                                                   | `catalog_user` |
 | LOREONPAY_CATALOG_PERSISTENCE_PASSWORD        | Database password                                               | `""`           |
+| LOREONPAY_CATALOG_PERSISTENCE_PASSWORD_FILE   | File containing the database password; use instead of the password variable | `""` |
+| LOREONPAY_CATALOG_PERSISTENCE_TLS_CA_FILE     | CA bundle used to verify the database certificate and endpoint hostname | `""` |
 | LOREONPAY_CATALOG_PERSISTENCE_CONNECT_TIMEOUT | Database connection timeout in seconds                          | `5`            |
+
+For Amazon RDS, provide the regional RDS CA bundle with
+`LOREONPAY_CATALOG_PERSISTENCE_TLS_CA_FILE` and set the endpoint to the RDS
+hostname and port. When a CA file is configured, the service requires TLS 1.2
+or newer and verifies the certificate and hostname. If the configured CA file
+is missing or invalid, the connection stops without falling back to an
+unencrypted connection.
+
+## Connection configuration test
+
+[mysql_config_test.go](repository/mysql_config_test.go) uses temporary test
+certificates and passwords to check certificate trust, hostname matching, and
+invalid file handling. It does not connect to RDS.
 
 ## Endpoints
 

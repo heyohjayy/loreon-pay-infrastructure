@@ -13,7 +13,7 @@ The following environment variables are available for configuring the service:
 | Name                                          | Description                                                                             | Default       |
 | --------------------------------------------- | --------------------------------------------------------------------------------------- | ------------- |
 | `PORT`                                        | The port which the server will listen on                                                | `8080`        |
-| `LOREONPAY_CHECKOUT_PERSISTENCE_PROVIDER`        | The persistence provider to use, can be `in-memory` or `postgres`.                      | `in-memory`   |
+| `LOREONPAY_ORDERS_PERSISTENCE_PROVIDER`          | The persistence provider to use, can be `in-memory` or `postgres`.                      | `in-memory`   |
 | `LOREONPAY_ORDERS_PERSISTENCE_ENDPOINT`          | The postgres database endpoint.                                                         | `""`          |
 | `LOREONPAY_ORDERS_PERSISTENCE_NAME`              | The postgres database name                                                              | `""`          |
 | `LOREONPAY_ORDERS_PERSISTENCE_USERNAME`          | Username to authenticate with postgres database.                                        | `""`          |
@@ -23,6 +23,15 @@ The following environment variables are available for configuring the service:
 | `LOREONPAY_ORDERS_MESSAGING_RABBITMQ_ADDRESSES`  | Endpoints for RabbitMQ messaging provider, format `host:port`                           | `""`          |
 | `LOREONPAY_ORDERS_MESSAGING_RABBITMQ_USERNAME`   | Username for RabbitMQ messaging provider                                                | `""`          |
 | `LOREONPAY_ORDERS_MESSAGING_RABBITMQ_PASSWORD`   | Password for RabbitMQ messaging provider                                                | `""`          |
+
+The RabbitMQ configuration declares a durable quorum queue for order events
+and requests three initial members. Three joined RabbitMQ brokers are needed
+for all three members to be placed.
+
+## Queue configuration test
+
+[RabbitMQMessagingConfigTests.java](src/test/java/africa/loreon/pay/orders/config/messaging/RabbitMQMessagingConfigTests.java)
+checks the queue definition without connecting to a RabbitMQ broker.
 
 ## Endpoints
 

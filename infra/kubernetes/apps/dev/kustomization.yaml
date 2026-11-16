@@ -1,0 +1,13 @@
+# Build the dev secret-access resources and the RabbitMQ account setup Job.
+# Applying this configuration starts the Job; it is not just a file mount.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: dev
+resources:
+  - secret-access.yaml
+  - rabbitmq-user-job.yaml
+configMapGenerator:
+  # Package the Python setup script so the Job can run it inside the cluster.
+  - name: rabbitmq-user-setup-script
+    files:
+      - configure-rabbitmq-user.py

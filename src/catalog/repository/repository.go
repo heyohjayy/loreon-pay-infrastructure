@@ -2,11 +2,18 @@ package repository
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"database/sql"
 	"fmt"
+	"net"
+	"os"
+	"time"
 
+	mysqldriver "github.com/go-sql-driver/mysql"
 	"github.com/ileri-circo/loreon-pay/catalog/config"
 	"github.com/ileri-circo/loreon-pay/catalog/model"
-	"gorm.io/driver/mysql"
+	gormmysql "gorm.io/driver/mysql"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/plugin/opentelemetry/tracing"
@@ -23,9 +30,74 @@ type CatalogRepository interface {
 	GetTags(ctx context.Context) ([]model.Tag, error)
 }
 
+// mysqlConfig keeps credentials out of connection strings and enables verified
+// TLS when a CA bundle is configured. Local setups without a bundle keep their
+// existing behavior; the RDS deployment must provide the CA file.
+func mysqlConfig(config config.DatabaseConfiguration) (*mysqldriver.Config, error) {
+	password := config.Password
+	if config.PasswordFile != "" {
+		if password != "" {
+			return nil, fmt.Errorf("configure either the catalog password or its file, not both")
+		}
+		value, err := os.ReadFile(config.PasswordFile)
+		if err != nil {
+			return nil, fmt.Errorf("read catalog password file: %w", err)
+		}
+		if len(value) == 0 {
+			return nil, fmt.Errorf("catalog password file is empty")
+		}
+		password = string(value)
+	}
+
+	connection := mysqldriver.NewConfig()
+	connection.User = config.User
+	connection.Passwd = password
+	connection.Net = "tcp"
+	connection.Addr = config.Endpoint
+	connection.DBName = config.Name
+	connection.Params = map[string]string{"charset": "utf8mb4"}
+	connection.ParseTime = true
+	connection.Loc = time.Local
+	connection.Timeout = time.Duration(config.ConnectTimeout) * time.Second
+
+	if config.TLSCAFile != "" {
+		host, _, err := net.SplitHostPort(config.Endpoint)
+		if err != nil || host == "" {
+			return nil, fmt.Errorf("catalog TLS endpoint must include a hostname and port")
+		}
+		bundle, err := os.ReadFile(config.TLSCAFile)
+		if err != nil {
+			return nil, fmt.Errorf("read catalog TLS CA file: %w", err)
+		}
+		roots := x509.NewCertPool()
+		if !roots.AppendCertsFromPEM(bundle) {
+			return nil, fmt.Errorf("catalog TLS CA file contains no valid certificates")
+		}
+		connection.TLS = &tls.Config{
+			RootCAs:    roots,
+			ServerName: host,
+			MinVersion: tls.VersionTLS12,
+		}
+	}
+
+	return connection, nil
+}
+
 func createMySQLDatabase(config config.DatabaseConfiguration) (*gorm.DB, error) {
-	connectionString := fmt.Sprintf("%s:%s@tcp(%s)/%s?timeout=%ds&charset=utf8mb4&parseTime=True&loc=Local", config.User, config.Password, config.Endpoint, config.Name, config.ConnectTimeout)
-	return gorm.Open(mysql.Open(connectionString), &gorm.Config{})
+	connection, err := mysqlConfig(config)
+	if err != nil {
+		return nil, err
+	}
+	connector, err := mysqldriver.NewConnector(connection)
+	if err != nil {
+		return nil, err
+	}
+	sqlDB := sql.OpenDB(connector)
+	db, err := gorm.Open(gormmysql.New(gormmysql.Config{Conn: sqlDB}), &gorm.Config{})
+	if err != nil {
+		_ = sqlDB.Close()
+	}
+	return db, err
 }
 
 func NewRepository(config config.DatabaseConfiguration) (CatalogRepository, error) {
@@ -41,7 +113,7 @@ func NewRepository(config config.DatabaseConfiguration) (CatalogRepository, erro
 	}
 
 	if err != nil {
-		panic("failed to connect database")
+		return nil, fmt.Errorf("connect catalog database: %w", err)
 	}
 
 	if err := db.Use(tracing.NewPlugin(tracing.WithoutMetrics())); err != nil {

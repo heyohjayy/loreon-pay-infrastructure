@@ -1,0 +1,64 @@
+# A one-time Job creates or checks the orders application's RabbitMQ login.
+# It runs the setup script with separate administrator and application secrets.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: orders-rabbitmq-user-setup
+  namespace: dev
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: 180
+  template:
+    spec:
+      serviceAccountName: orders-rabbitmq-setup
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: setup
+          image: python:3.12-alpine
+          command: ["python", "-B", "/setup/configure-rabbitmq-user.py"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: setup-script
+              mountPath: /setup
+              readOnly: true
+            - name: admin-secret
+              mountPath: /mnt/rabbitmq-admin
+              readOnly: true
+            - name: app-secret
+              mountPath: /mnt/rabbitmq-app
+              readOnly: true
+      volumes:
+        # Kustomize creates this ConfigMap from configure-rabbitmq-user.py.
+        - name: setup-script
+          configMap:
+            name: rabbitmq-user-setup-script
+        # Reuse the operator's existing administrator Secret in dev.
+        - name: admin-secret
+          secret:
+            secretName: rabbitmq-admin-credentials
+            items:
+              - key: password
+                path: password
+        # Mount the application password from AWS using this Job's identity.
+        - name: app-secret
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: orders-rabbitmq-setup-secrets

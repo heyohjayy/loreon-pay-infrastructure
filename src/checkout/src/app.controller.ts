@@ -20,6 +20,7 @@ import { Controller, Get } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HealthCheck, HealthCheckService } from '@nestjs/terminus';
 import { ChaosHealthIndicator } from './chaos/chaos.health';
+import { redisDisplayEndpoint } from './redis-display-endpoint';
 
 @Controller()
 export class AppController {
@@ -44,7 +45,9 @@ export class AppController {
     let databaseEndpoint = 'N/A';
 
     if (persistenceProvider === 'redis') {
-      databaseEndpoint = this.configService.get('persistence.redis.url');
+      databaseEndpoint = redisDisplayEndpoint(
+        this.configService.get('persistence.redis.url'),
+      );
     }
 
     return {

@@ -25,6 +25,7 @@ import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.FanoutExchange;
 import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.rabbit.annotation.RabbitListenerConfigurer;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -73,7 +74,10 @@ public class RabbitMQMessagingConfig
 
   @Bean
   Queue queue() {
-    return new Queue(ORDERS_ORDERS_QUEUE, false);
+    return QueueBuilder.durable(ORDERS_ORDERS_QUEUE)
+      .quorum()
+      .withArgument("x-quorum-initial-group-size", 3)
+      .build();
   }
 
   @Bean

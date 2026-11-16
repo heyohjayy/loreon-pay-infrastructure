@@ -25,6 +25,10 @@ Retaining a volume does not replace a backup. An EBS volume belongs to one Avail
 
 The [data directory](data/) contains development configurations for orders PostgreSQL, checkout Redis, and RabbitMQ, along with their credential setup scripts. The services use EBS storage. PostgreSQL and Redis read their passwords from AWS Secrets Manager through Pod Identity; RabbitMQ's operator reads its administrator credentials from a Kubernetes Secret initialized from Secrets Manager.
 
+## Application credential access
+
+The [apps directory](apps/) contains development service accounts, Secrets Manager mount definitions, and the RabbitMQ application-account setup Job. The matching IAM roles and Pod Identity associations are defined in [application-secrets-dev.tf](../terraform/application-secrets-dev.tf).
+
 ## Platform controllers
 
 The [AWS Load Balancer Controller manifest](platform/controllers/load-balancer-controller.yaml) deploys the controller that manages AWS load balancers for Kubernetes Ingress resources. Its VPC ID is supplied when the manifest is applied.

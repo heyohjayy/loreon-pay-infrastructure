@@ -29,5 +29,7 @@ type DatabaseConfiguration struct {
 	Name           string `env:"LOREONPAY_CATALOG_PERSISTENCE_DB_NAME,default=catalogdb"`
 	User           string `env:"LOREONPAY_CATALOG_PERSISTENCE_USER,default=catalog_user"`
 	Password       string `env:"LOREONPAY_CATALOG_PERSISTENCE_PASSWORD"`
+	PasswordFile   string `env:"LOREONPAY_CATALOG_PERSISTENCE_PASSWORD_FILE"`
+	TLSCAFile      string `env:"LOREONPAY_CATALOG_PERSISTENCE_TLS_CA_FILE"`
 	ConnectTimeout int    `env:"LOREONPAY_CATALOG_PERSISTENCE_CONNECT_TIMEOUT,default=5"`
 }
