@@ -7,7 +7,7 @@ The infrastructure runs in AWS Europe (Ireland). Terraform manages the network, 
 - [Shared Terraform configuration](shared/terraform/) contains the single Terraform working configuration for the cluster and its environment-specific AWS resources.
 - [Shared Kubernetes configuration](shared/kubernetes/) contains the reusable application manifests, namespaces, storage classes, and platform controllers.
 - [Development Kubernetes configuration](kubernetes/) contains the dev application access, workload overlay, and data-service manifests.
-- [Infrastructure tests](test/) contains the test manifests, scripts, and Terraform examples.
+- [Infrastructure tests](tests/) contains the test manifests, scripts, and Terraform examples.
 
 ## Network and cluster
 
