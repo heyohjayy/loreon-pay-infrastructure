@@ -2,6 +2,13 @@
 
 The infrastructure runs in AWS Europe (Ireland). Terraform manages the network, EKS cluster, Jenkins host, DynamoDB table, and permissions for cluster controllers. Kubernetes manifests define the environment namespaces, storage classes, and platform components.
 
+## Infrastructure directories
+
+- [Shared Terraform configuration](shared/terraform/) contains the single Terraform working configuration for the cluster and its environment-specific AWS resources.
+- [Shared Kubernetes configuration](shared/kubernetes/) contains the reusable application manifests, namespaces, storage classes, and platform controllers.
+- [Development Kubernetes configuration](kubernetes/) contains the dev application access, workload overlay, and data-service manifests.
+- [Infrastructure tests](test/) contains the test manifests, scripts, and Terraform examples.
+
 ## Network and cluster
 
 One VPC spans three Availability Zones. Each zone has a public subnet, a private subnet, and a NAT gateway for outbound traffic from the private subnet. An internet gateway connects the public subnets to the internet.
@@ -16,9 +23,9 @@ The Metrics Server add-on supplies current pod and node CPU and memory usage to 
 
 ## Kubernetes environments and storage
 
-The `dev`, `staging-qa`, and `production` namespaces organize workloads by environment. The [namespace manifest](kubernetes/platform/namespaces.yaml) defines all three.
+The `dev`, `staging-qa`, and `production` namespaces organize workloads by environment. The [namespace manifest](shared/kubernetes/platform/namespaces.yaml) defines all three.
 
-The [StorageClass manifest](kubernetes/platform/storage-class.yaml) defines two encrypted `gp3` storage classes:
+The [StorageClass manifest](shared/kubernetes/platform/storage-class.yaml) defines two encrypted `gp3` storage classes:
 
 | StorageClass | Purpose | Reclaim policy |
 | --- | --- | --- |
@@ -39,26 +46,26 @@ Separate DynamoDB tables store cart items for `dev`, `staging-qa`, and `producti
 
 | File | Purpose |
 | --- | --- |
-| [versions.tf](terraform/versions.tf) | Terraform and AWS provider configuration |
-| [variables.tf](terraform/variables.tf) | Region, cluster, network, API access, and worker settings |
-| [network.tf](terraform/network.tf) | VPC, subnets, gateways, IP addresses, and routing |
-| [eks.tf](terraform/eks.tf) | EKS cluster, managed node groups, and their IAM roles |
-| [storage.tf](terraform/storage.tf) | EBS CSI driver, Pod Identity agent, and storage permissions |
-| [network-policy.tf](terraform/network-policy.tf) | VPC CNI add-on and network-policy support |
-| [secrets.tf](terraform/secrets.tf) | AWS Secrets Store CSI provider add-on |
-| [catalog-secrets.tf](terraform/catalog-secrets.tf) | Secrets Manager entry for the development catalog database credentials |
-| [catalog-rds.tf](terraform/catalog-rds.tf) | Development catalog database, its private network access, and TLS settings |
-| [orders-postgres.tf](terraform/orders-postgres.tf) | Development orders database secrets and Pod Identity access |
-| [checkout-redis.tf](terraform/checkout-redis.tf) | Development checkout Redis secret and Pod Identity access |
-| [orders-rabbitmq.tf](terraform/orders-rabbitmq.tf) | Secrets Manager entry for the development RabbitMQ administrator |
-| [application-secrets-dev.tf](terraform/application-secrets-dev.tf) | Development RabbitMQ application secret entry and application Pod Identity permissions |
-| [metrics-server.tf](terraform/metrics-server.tf) | Metrics Server add-on for Kubernetes resource metrics and HPA |
-| [dynamodb.tf](terraform/dynamodb.tf) | Cart table, customer index, recovery settings, and workload access |
-| [dynamodb-nonproduction.tf](terraform/dynamodb-nonproduction.tf) | Separate development and staging cart tables and workload access |
-| [jenkins.tf](terraform/jenkins.tf) | Jenkins EC2 host, security group, and Systems Manager access |
-| [load-balancer-controller.tf](terraform/load-balancer-controller.tf) | IAM permissions and Pod Identity for the AWS Load Balancer Controller |
-| [karpenter.tf](terraform/karpenter.tf) | Karpenter AWS resources, controller permissions, Pod Identity, and node access |
-| [outputs.tf](terraform/outputs.tf) | Cluster, VPC, and subnet outputs |
-| [.terraform.lock.hcl](terraform/.terraform.lock.hcl) | Locked provider version and checksums |
+| [versions.tf](shared/terraform/versions.tf) | Terraform and AWS provider configuration |
+| [variables.tf](shared/terraform/variables.tf) | Region, cluster, network, API access, and worker settings |
+| [network.tf](shared/terraform/network.tf) | VPC, subnets, gateways, IP addresses, and routing |
+| [eks.tf](shared/terraform/eks.tf) | EKS cluster, managed node groups, and their IAM roles |
+| [storage.tf](shared/terraform/storage.tf) | EBS CSI driver, Pod Identity agent, and storage permissions |
+| [network-policy.tf](shared/terraform/network-policy.tf) | VPC CNI add-on and network-policy support |
+| [secrets.tf](shared/terraform/secrets.tf) | AWS Secrets Store CSI provider add-on |
+| [catalog-secrets.tf](shared/terraform/catalog-secrets.tf) | Secrets Manager entry for the development catalog database credentials |
+| [catalog-rds.tf](shared/terraform/catalog-rds.tf) | Development catalog database, its private network access, and TLS settings |
+| [orders-postgres.tf](shared/terraform/orders-postgres.tf) | Development orders database secrets and Pod Identity access |
+| [checkout-redis.tf](shared/terraform/checkout-redis.tf) | Development checkout Redis secret and Pod Identity access |
+| [orders-rabbitmq.tf](shared/terraform/orders-rabbitmq.tf) | Secrets Manager entry for the development RabbitMQ administrator |
+| [application-secrets-dev.tf](shared/terraform/application-secrets-dev.tf) | Development RabbitMQ application secret entry and application Pod Identity permissions |
+| [metrics-server.tf](shared/terraform/metrics-server.tf) | Metrics Server add-on for Kubernetes resource metrics and HPA |
+| [dynamodb.tf](shared/terraform/dynamodb.tf) | Cart table, customer index, recovery settings, and workload access |
+| [dynamodb-nonproduction.tf](shared/terraform/dynamodb-nonproduction.tf) | Separate development and staging cart tables and workload access |
+| [jenkins.tf](shared/terraform/jenkins.tf) | Jenkins EC2 host, security group, and Systems Manager access |
+| [load-balancer-controller.tf](shared/terraform/load-balancer-controller.tf) | IAM permissions and Pod Identity for the AWS Load Balancer Controller |
+| [karpenter.tf](shared/terraform/karpenter.tf) | Karpenter AWS resources, controller permissions, Pod Identity, and node access |
+| [outputs.tf](shared/terraform/outputs.tf) | Cluster, VPC, and subnet outputs |
+| [.terraform.lock.hcl](shared/terraform/.terraform.lock.hcl) | Locked provider version and checksums |
 
 The [architecture document](../docs/ARCHITECTURE.md) describes the wider system and its application dependencies.

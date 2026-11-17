@@ -21,5 +21,5 @@ The [k8s](k8s/) directory contains test manifests and the catalog setup and test
 
 ## Terraform
 
-The [terraform](terraform/) directory contains example configurations for the temporary IAM roles and Pod Identity associations used by the identity and secrets tests. The secrets example also creates a test secret. Copy an example into the Terraform root when running its test, review the plan, and remove it when cleaning up.
+The [terraform](terraform/) directory contains example configurations for the temporary IAM roles and Pod Identity associations used by the identity and secrets tests. The secrets example also creates a test secret. Copy an example into the [Terraform root](../shared/terraform/) when running its test, review the plan, and remove it when cleaning up.
 

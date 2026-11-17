@@ -10,7 +10,7 @@ AWS manages the EKS control plane. Three managed node groups provide one `m6i.xl
 
 ### Terraform provisioning
 
-The following table describes the infrastructure managed through Terraform. The configuration is in the [Terraform directory](../infra/terraform/).
+The following table describes the infrastructure managed through Terraform. The configuration is in the [Terraform directory](../infra/shared/terraform/).
 
 | Component | Configuration |
 | --- | --- |
