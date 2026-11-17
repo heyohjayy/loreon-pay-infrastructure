@@ -23,3 +23,14 @@ The [k8s](k8s/) directory contains test manifests and the catalog setup and test
 
 The [terraform](terraform/) directory contains example configurations for the temporary IAM roles and Pod Identity associations used by the identity and secrets tests. The secrets example also creates a test secret. Copy an example into the [Terraform root](../shared/terraform/) when running its test, review the plan, and remove it when cleaning up.
 
+## Local script checks
+
+[test_staging_catalog_setup.py](python/test_staging_catalog_setup.py) and
+[test_staging_data_secrets.py](python/test_staging_data_secrets.py) check the
+staging setup scripts' credential handling and safeguards. From the repository
+root, run them without contacting AWS or Kubernetes:
+
+```shell
+python -B -m unittest discover -s infra/tests/python -p 'test_staging_*' -v
+```
+

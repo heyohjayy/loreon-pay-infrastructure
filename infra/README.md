@@ -7,6 +7,7 @@ The infrastructure runs in AWS Europe (Ireland). Terraform manages the network, 
 - [Shared Terraform configuration](shared/terraform/) contains the single Terraform working configuration for the cluster and its environment-specific AWS resources.
 - [Shared Kubernetes configuration](shared/kubernetes/) contains the reusable application manifests, namespaces, storage classes, and platform controllers.
 - [Development configuration](dev/) contains the dev application access, workload overlay, and data-service manifests.
+- [Staging and QA configuration](staging-qa/) contains the staging application settings and data-service setup.
 - [Infrastructure tests](tests/) contains the test manifests, scripts, and Terraform examples.
 
 ## Network and cluster
@@ -54,6 +55,8 @@ Separate DynamoDB tables store cart items for `dev`, `staging-qa`, and `producti
 | [network-policy.tf](shared/terraform/network-policy.tf) | VPC CNI add-on and network-policy support |
 | [secrets.tf](shared/terraform/secrets.tf) | AWS Secrets Store CSI provider add-on |
 | [catalog-secrets.tf](shared/terraform/catalog-secrets.tf) | Secrets Manager entry for the development catalog database credentials |
+| [catalog-staging-qa.tf](shared/terraform/catalog-staging-qa.tf) | Staging catalog secret and workload identity for the shared non-production RDS instance |
+| [staging-qa-data.tf](shared/terraform/staging-qa-data.tf) | Staging data-service secret entries and workload identities |
 | [catalog-rds.tf](shared/terraform/catalog-rds.tf) | Development catalog database, its private network access, and TLS settings |
 | [orders-postgres.tf](shared/terraform/orders-postgres.tf) | Development orders database secrets and Pod Identity access |
 | [checkout-redis.tf](shared/terraform/checkout-redis.tf) | Development checkout Redis secret and Pod Identity access |

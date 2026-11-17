@@ -1,0 +1,25 @@
+# Temporary client used to prepare the staging catalog database over TLS.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: catalog-rds-client
+  namespace: staging-qa
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  containers:
+    - name: client
+      image: mariadb:10.11
+      command: ["sleep", "7200"]
+      volumeMounts:
+        - name: rds-ca
+          mountPath: /tmp/rds-ca.pem
+          subPath: ca.pem
+          readOnly: true
+  volumes:
+    - name: rds-ca
+      configMap:
+        name: catalog-rds-config
+        items:
+          - key: ca.pem
+            path: ca.pem

@@ -16,6 +16,7 @@ their image names are placeholders.
 | [orders.yaml](deployments/orders.yaml) | Connects orders to PostgreSQL and RabbitMQ using mounted passwords. |
 | [Shared kustomization](deployments/kustomization.yaml) | Groups the application manifests for an environment overlay. |
 | [Dev kustomization](../../../dev/kubernetes/apps/workloads/kustomization.yaml) | Pins the dev images and supplies the region and dev carts table name. |
+| [Staging kustomization](../../../staging-qa/kubernetes/apps/workloads/kustomization.yaml) | Reuses the verified images with the staging catalog and carts settings. |
 | [network-policies.yaml](../../../dev/kubernetes/apps/workloads/network-policies.yaml) | Defines the permitted UI-to-backend and checkout-to-orders ingress paths. |
 
 Each Deployment starts with one replica and the resource requests and limits

@@ -1,0 +1,12 @@
+# Applying this configuration also starts the RabbitMQ application-user setup Job.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: staging-qa
+resources:
+  - catalog-secret-access.yaml
+  - application-secret-access.yaml
+  - rabbitmq-user-job.yaml
+configMapGenerator:
+  - name: rabbitmq-user-setup-script
+    files:
+      - configure-rabbitmq-user.py

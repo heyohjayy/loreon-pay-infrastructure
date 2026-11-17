@@ -29,8 +29,9 @@ resource "aws_db_parameter_group" "catalog_dev" {
   family = "mariadb10.11"
 
   parameter {
+    # RDS reports the enabled boolean as 1; matching it avoids a recurring diff.
     name         = "require_secure_transport"
-    value        = "ON"
+    value        = "1"
     apply_method = "immediate"
   }
 }
