@@ -2,7 +2,7 @@
 
 The [deployments](deployments/) directory contains the five application
 Deployments, their internal Services, and the UI service account. The
-[dev workloads overlay](../../../kubernetes/apps/dev/workloads/) selects the development namespace,
+[dev workloads overlay](../../../dev/kubernetes/apps/workloads/) selects the development namespace,
 configuration, network policies, and published image digests. Render an
 environment overlay rather than applying the shared manifests directly:
 their image names are placeholders.
@@ -15,8 +15,8 @@ their image names are placeholders.
 | [checkout.yaml](deployments/checkout.yaml) | Connects checkout to Redis and orders. |
 | [orders.yaml](deployments/orders.yaml) | Connects orders to PostgreSQL and RabbitMQ using mounted passwords. |
 | [Shared kustomization](deployments/kustomization.yaml) | Groups the application manifests for an environment overlay. |
-| [Dev kustomization](../../../kubernetes/apps/dev/workloads/kustomization.yaml) | Pins the dev images and supplies the region and dev carts table name. |
-| [network-policies.yaml](../../../kubernetes/apps/dev/workloads/network-policies.yaml) | Defines the permitted UI-to-backend and checkout-to-orders ingress paths. |
+| [Dev kustomization](../../../dev/kubernetes/apps/workloads/kustomization.yaml) | Pins the dev images and supplies the region and dev carts table name. |
+| [network-policies.yaml](../../../dev/kubernetes/apps/workloads/network-policies.yaml) | Defines the permitted UI-to-backend and checkout-to-orders ingress paths. |
 
 Each Deployment starts with one replica and the resource requests and limits
 from the supplied charts. Startup, readiness, and liveness probes use the
@@ -26,7 +26,7 @@ autoscaling, and failure behavior are assessed in the monitoring phase.
 
 ## Application credential access
 
-The [dev credential configuration](../../../kubernetes/apps/dev/) defines the application service
+The [dev credential configuration](../../../dev/kubernetes/apps/) defines the application service
 accounts and Secrets Store CSI mounts. [Terraform](../../terraform/application-secrets-dev.tf)
 defines an EKS Pod Identity role for each application that reads Secrets
 Manager. The `carts` account uses its existing DynamoDB role instead. No
@@ -34,11 +34,11 @@ password is stored in these manifests or Terraform.
 
 | Dev file | Purpose |
 | --- | --- |
-| [secret-access.yaml](../../../kubernetes/apps/dev/secret-access.yaml) | Defines the service accounts and the Secrets Manager values each workload can mount as files. |
-| [initialize-rabbitmq-app-secret.py](../../../kubernetes/apps/dev/initialize-rabbitmq-app-secret.py) | Initializes the orders RabbitMQ application password in an empty Secrets Manager entry and preserves an existing password. |
-| [configure-rabbitmq-user.py](../../../kubernetes/apps/dev/configure-rabbitmq-user.py) | Creates or checks the orders RabbitMQ login and sets its queue and exchange permissions. The setup Job runs this script. |
-| [rabbitmq-user-job.yaml](../../../kubernetes/apps/dev/rabbitmq-user-job.yaml) | Defines the Kubernetes Job that runs the setup script with the administrator and application passwords mounted separately. |
-| [kustomization.yaml](../../../kubernetes/apps/dev/kustomization.yaml) | Groups the access resources and Job, and packages the setup script in a ConfigMap. |
+| [secret-access.yaml](../../../dev/kubernetes/apps/secret-access.yaml) | Defines the service accounts and the Secrets Manager values each workload can mount as files. |
+| [initialize-rabbitmq-app-secret.py](../../../dev/kubernetes/apps/initialize-rabbitmq-app-secret.py) | Initializes the orders RabbitMQ application password in an empty Secrets Manager entry and preserves an existing password. |
+| [configure-rabbitmq-user.py](../../../dev/kubernetes/apps/configure-rabbitmq-user.py) | Creates or checks the orders RabbitMQ login and sets its queue and exchange permissions. The setup Job runs this script. |
+| [rabbitmq-user-job.yaml](../../../dev/kubernetes/apps/rabbitmq-user-job.yaml) | Defines the Kubernetes Job that runs the setup script with the administrator and application passwords mounted separately. |
+| [kustomization.yaml](../../../dev/kubernetes/apps/kustomization.yaml) | Groups the access resources and Job, and packages the setup script in a ConfigMap. |
 
 | Workload | Service account | Secret access |
 | --- | --- | --- |
