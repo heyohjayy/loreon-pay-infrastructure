@@ -1,19 +1,21 @@
 # Application configuration
 
-The [base](base/) directory contains the five application Deployments and
-internal Services. The [dev workloads overlay](dev/workloads/) selects the
-development namespace, configuration, network policies, and published image
-digests. Render an environment overlay rather than applying the base directly:
-the base image names are placeholders.
+The [deployments](deployments/) directory contains the five application
+Deployments, their internal Services, and the UI service account. The
+[dev workloads overlay](dev/workloads/) selects the development namespace,
+configuration, network policies, and published image digests. Render an
+environment overlay rather than applying the shared manifests directly:
+their image names are placeholders.
 
 | Workload file | Purpose |
 | --- | --- |
-| [ui.yaml](base/ui.yaml) | Runs the UI and connects it to the four internal application Services. |
-| [catalog.yaml](base/catalog.yaml) | Connects catalog to RDS with a mounted password and CA bundle. |
-| [carts.yaml](base/carts.yaml) | Connects carts to the environment's DynamoDB table using Pod Identity. |
-| [checkout.yaml](base/checkout.yaml) | Connects checkout to Redis and orders. |
-| [orders.yaml](base/orders.yaml) | Connects orders to PostgreSQL and RabbitMQ using mounted passwords. |
-| [kustomization.yaml](dev/workloads/kustomization.yaml) | Pins the dev images and supplies the region and dev carts table name. |
+| [ui.yaml](deployments/ui.yaml) | Runs the UI and connects it to the four internal application Services. |
+| [catalog.yaml](deployments/catalog.yaml) | Connects catalog to RDS with a mounted password and CA bundle. |
+| [carts.yaml](deployments/carts.yaml) | Connects carts to the environment's DynamoDB table using Pod Identity. |
+| [checkout.yaml](deployments/checkout.yaml) | Connects checkout to Redis and orders. |
+| [orders.yaml](deployments/orders.yaml) | Connects orders to PostgreSQL and RabbitMQ using mounted passwords. |
+| [Shared kustomization](deployments/kustomization.yaml) | Groups the application manifests for an environment overlay. |
+| [Dev kustomization](dev/workloads/kustomization.yaml) | Pins the dev images and supplies the region and dev carts table name. |
 | [network-policies.yaml](dev/workloads/network-policies.yaml) | Defines the permitted UI-to-backend and checkout-to-orders ingress paths. |
 
 Each Deployment starts with one replica and the resource requests and limits
@@ -80,9 +82,9 @@ the endpoint or CA bundle, restart catalog so it reads the new settings.
 Initialize the orders RabbitMQ application secret and complete the existing
 account-setup Job before starting the orders Deployment. The workload overlay
 is separate from the credential Kustomization so applying one does not
-implicitly start the other. Staging and production can reuse the base and
-image digests with their own environment-specific data connections and
-credentials.
+implicitly start the other. Staging and production can reuse the shared
+deployment manifests and image digests with their own environment-specific
+data connections and credentials.
 
 ## Networking and health checks
 
