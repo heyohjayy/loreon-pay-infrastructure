@@ -1,0 +1,60 @@
+# The public dev ALB routes the merchant journey to the internal UI Service.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: loreon-pay-ui
+  namespace: dev
+  annotations:
+    # The installed controller recognizes this annotation without an IngressClass.
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}]'
+    alb.ingress.kubernetes.io/healthcheck-path: /actuator/health/readiness
+spec:
+  # No default backend: paths outside these rules receive the ALB's 404 response.
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Exact
+            backend:
+              service:
+                name: ui
+                port:
+                  number: 8080
+          - path: /home
+            pathType: Exact
+            backend:
+              service:
+                name: ui
+                port:
+                  number: 8080
+          - path: /catalog
+            pathType: Prefix
+            backend:
+              service:
+                name: ui
+                port:
+                  number: 8080
+          - path: /cart
+            pathType: Prefix
+            backend:
+              service:
+                name: ui
+                port:
+                  number: 8080
+          - path: /checkout
+            pathType: Prefix
+            backend:
+              service:
+                name: ui
+                port:
+                  number: 8080
+          - path: /assets
+            pathType: Prefix
+            backend:
+              service:
+                name: ui
+                port:
+                  number: 8080
