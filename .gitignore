@@ -8,6 +8,7 @@ Thumbs.db
 
 # Local planning notes and reference pointers
 .local-notes/
+/SERVICE_LEVELS.md
 docs/LOCAL_VALIDATION.md
 docs/validation/
 
