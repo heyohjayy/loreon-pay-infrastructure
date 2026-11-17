@@ -1,0 +1,119 @@
+# Orders imports its database and broker passwords from the CSI mount.
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders
+  labels:
+    app.kubernetes.io/name: orders
+    app.kubernetes.io/part-of: loreon-pay
+spec:
+  selector:
+    app.kubernetes.io/name: orders
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders
+  labels:
+    app.kubernetes.io/name: orders
+    app.kubernetes.io/part-of: loreon-pay
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: orders
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: orders
+        app.kubernetes.io/part-of: loreon-pay
+    spec:
+      serviceAccountName: orders
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: orders
+          image: loreon-pay-orders:unconfigured
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: LOREONPAY_ORDERS_PERSISTENCE_PROVIDER
+              value: postgres
+            - name: LOREONPAY_ORDERS_PERSISTENCE_ENDPOINT
+              value: orders-db:5432
+            - name: LOREONPAY_ORDERS_PERSISTENCE_NAME
+              value: orders
+            - name: LOREONPAY_ORDERS_PERSISTENCE_USERNAME
+              value: orders_user
+            - name: LOREONPAY_ORDERS_MESSAGING_PROVIDER
+              value: rabbitmq
+            - name: LOREONPAY_ORDERS_MESSAGING_RABBITMQ_ADDRESSES
+              value: rabbitmq:5672
+            - name: LOREONPAY_ORDERS_MESSAGING_RABBITMQ_USERNAME
+              value: orders-app
+            - name: SPRING_CONFIG_IMPORT
+              value: configtree:/mnt/orders-secrets/
+            - name: MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED
+              value: "true"
+            - name: JAVA_OPTS
+              value: -XX:MaxRAMPercentage=75.0 -Djava.security.egd=file:/dev/urandom
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 48
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 256m
+              memory: 512Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: app-secrets
+              mountPath: /mnt/orders-secrets
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: app-secrets
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: orders-app-secrets
+        - name: tmp
+          emptyDir: {}

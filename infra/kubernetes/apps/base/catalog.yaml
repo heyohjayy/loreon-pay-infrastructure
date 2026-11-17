@@ -1,0 +1,124 @@
+# Catalog reads its database password through CSI and verifies the RDS hostname.
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalog
+  labels:
+    app.kubernetes.io/name: catalog
+    app.kubernetes.io/part-of: loreon-pay
+spec:
+  selector:
+    app.kubernetes.io/name: catalog
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog
+  labels:
+    app.kubernetes.io/name: catalog
+    app.kubernetes.io/part-of: loreon-pay
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: catalog
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: catalog
+        app.kubernetes.io/part-of: loreon-pay
+    spec:
+      serviceAccountName: catalog
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: catalog
+          image: loreon-pay-catalog:unconfigured
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: LOREONPAY_CATALOG_PERSISTENCE_PROVIDER
+              value: mysql
+            - name: LOREONPAY_CATALOG_PERSISTENCE_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  name: catalog-rds-config
+                  key: endpoint
+            - name: LOREONPAY_CATALOG_PERSISTENCE_DB_NAME
+              value: catalogdb
+            - name: LOREONPAY_CATALOG_PERSISTENCE_USER
+              value: catalog_user
+            - name: LOREONPAY_CATALOG_PERSISTENCE_PASSWORD_FILE
+              value: /mnt/catalog-secrets/catalogpassword
+            - name: LOREONPAY_CATALOG_PERSISTENCE_TLS_CA_FILE
+              value: /etc/loreon/rds/ca.pem
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 48
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 256m
+              memory: 256Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: app-secrets
+              mountPath: /mnt/catalog-secrets
+              readOnly: true
+            - name: rds-config
+              mountPath: /etc/loreon/rds
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: app-secrets
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: catalog-app-secrets
+        # Created from the Terraform RDS endpoint and AWS regional CA bundle.
+        - name: rds-config
+          configMap:
+            name: catalog-rds-config
+            items:
+              - key: ca.pem
+                path: ca.pem
+        - name: tmp
+          emptyDir: {}

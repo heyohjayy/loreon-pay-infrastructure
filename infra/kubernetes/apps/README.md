@@ -1,7 +1,31 @@
-# Application credential access
+# Application configuration
 
-The [dev](dev/) configuration defines the application service accounts and
-Secrets Store CSI mounts. [Terraform](../../terraform/application-secrets-dev.tf)
+The [base](base/) directory contains the five application Deployments and
+internal Services. The [dev workloads overlay](dev/workloads/) selects the
+development namespace, configuration, network policies, and published image
+digests. Render an environment overlay rather than applying the base directly:
+the base image names are placeholders.
+
+| Workload file | Purpose |
+| --- | --- |
+| [ui.yaml](base/ui.yaml) | Runs the UI and connects it to the four internal application Services. |
+| [catalog.yaml](base/catalog.yaml) | Connects catalog to RDS with a mounted password and CA bundle. |
+| [carts.yaml](base/carts.yaml) | Connects carts to the environment's DynamoDB table using Pod Identity. |
+| [checkout.yaml](base/checkout.yaml) | Connects checkout to Redis and orders. |
+| [orders.yaml](base/orders.yaml) | Connects orders to PostgreSQL and RabbitMQ using mounted passwords. |
+| [kustomization.yaml](dev/workloads/kustomization.yaml) | Pins the dev images and supplies the region and dev carts table name. |
+| [network-policies.yaml](dev/workloads/network-policies.yaml) | Defines the permitted UI-to-backend and checkout-to-orders ingress paths. |
+
+Each Deployment starts with one replica and the resource requests and limits
+from the supplied charts. Startup, readiness, and liveness probes use the
+applications' health endpoints. Rolling updates allow one new pod before the
+old pod is removed. These are starting settings for dev; capacity, placement,
+autoscaling, and failure behavior are assessed in the monitoring phase.
+
+## Application credential access
+
+The [dev credential configuration](dev/) defines the application service
+accounts and Secrets Store CSI mounts. [Terraform](../../terraform/application-secrets-dev.tf)
 defines an EKS Pod Identity role for each application that reads Secrets
 Manager. The `carts` account uses its existing DynamoDB role instead. No
 password is stored in these manifests or Terraform.
@@ -46,5 +70,37 @@ appropriate service endpoints and non-secret provider settings.
 
 The RDS CA bundle is public trust material. Supply the AWS `eu-west-1` bundle
 to the catalog deployment and use the RDS endpoint hostname, so TLS can verify
-the server's identity. Production requires its own reviewed credentials,
-network encryption, and environment configuration.
+the server's identity. In dev, the separate `catalog-rds-config` ConfigMap
+must contain an `endpoint` key with the Terraform `catalog_dev_endpoint`
+output, including port `3306`, and a `ca.pem` key containing the
+[AWS regional RDS CA bundle](https://truststore.pki.rds.amazonaws.com/eu-west-1/eu-west-1-bundle.pem).
+It contains no passwords. Create it before deploying catalog; after changing
+the endpoint or CA bundle, restart catalog so it reads the new settings.
+
+Initialize the orders RabbitMQ application secret and complete the existing
+account-setup Job before starting the orders Deployment. The workload overlay
+is separate from the credential Kustomization so applying one does not
+implicitly start the other. Staging and production can reuse the base and
+image digests with their own environment-specific data connections and
+credentials.
+
+## Networking and health checks
+
+The dev policies select the four backend application pods and allow ingress
+from UI pods in the same namespace; a second policy allows checkout to call
+orders. Network policies are additive, so other policies can allow additional
+traffic. The UI, data-service pods, and outbound traffic are not restricted by
+these policies. DNS, the AWS Pod Identity agent, DynamoDB, and database
+connections must also be checked against any other policies present in the
+cluster. The UI's external ALB access is configured separately. Monitoring in
+another namespace will need its own allowed ingress paths when it is added.
+
+The UI includes `/utility` endpoints that can stress or shut down the service.
+Restrict access to those endpoints before exposing the UI publicly.
+
+The health endpoints indicate application availability; they do not prove the
+full merchant journey or every data-service connection. Verify those during
+the dev deployment. Dev Redis and RabbitMQ use unencrypted connections, and
+the PostgreSQL connection is not configured for certificate verification.
+Production requires reviewed credentials, encrypted connections, environment
+isolation, and its own configuration.

@@ -1,0 +1,28 @@
+# The dev overlay pins the five images published for the reviewed source commit.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: dev
+resources:
+  - ../../base
+  - network-policies.yaml
+configMapGenerator:
+  - name: app-runtime
+    literals:
+      - aws-region=eu-west-1
+      - carts-table=loreon-pay-dev-carts
+images:
+  - name: loreon-pay-ui
+    newName: docker.io/ohjayy/loreon-pay-ui
+    digest: sha256:8d06e5fa09d35807fd3b53827bb3ac8eedf9d4560dc0715783c3fd2f12867a4f
+  - name: loreon-pay-catalog
+    newName: docker.io/ohjayy/loreon-pay-catalog
+    digest: sha256:d97ff5e5d1d59e518372b85db5ae52e8948e3b6829591787b93b85ce81e06d47
+  - name: loreon-pay-carts
+    newName: docker.io/ohjayy/loreon-pay-carts
+    digest: sha256:fcc2be17327a2611a42ed8f196c7a0338f70a87a912110c7dbf13a8328881ae9
+  - name: loreon-pay-checkout
+    newName: docker.io/ohjayy/loreon-pay-checkout
+    digest: sha256:6883ffbec39133c4d1d96d371eb303fbb762d585d4d5d74cd00638322095cac7
+  - name: loreon-pay-orders
+    newName: docker.io/ohjayy/loreon-pay-orders
+    digest: sha256:06fe26ee79fe61a00a5989ede878f24dc90b7ff946fdb2234f2f65bd40d5f86e
