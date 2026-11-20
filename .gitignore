@@ -9,6 +9,8 @@ Thumbs.db
 # Local planning notes and reference pointers
 .local-notes/
 /SERVICE_LEVELS.md
+# The tracked evidence draft is also marked skip-worktree locally until publication.
+/docs/EVIDENCE.md
 docs/LOCAL_VALIDATION.md
 docs/validation/
 

@@ -46,7 +46,7 @@ The diagram and table identify the dependency names and images supplied for loca
 
 The target data architecture uses Amazon RDS for MariaDB and AWS DynamoDB alongside self-managed PostgreSQL, Redis, and RabbitMQ. Database and broker replicas use persistent storage and service-specific replication and failover mechanisms. Production and non-production environments have separate data and access permissions.
 
-The development RDS definition uses a single Availability Zone for the short-lived test environment. Production is planned to use an RDS Multi-AZ DB instance, with a primary database and a standby in another Availability Zone; that production configuration and its failover remain to be implemented and verified.
+The development RDS definition uses a single Availability Zone for the short-lived test environment. The production configuration defines a separate RDS Multi-AZ DB instance, with a primary database and a standby in another Availability Zone. Production deployment and failover verification remain to be completed.
 
 RabbitMQ quorum queues use three members across separate AZs to maintain a majority after the loss of one AZ. DynamoDB stores cart data across multiple AZs and has point-in-time recovery enabled. Backups and restoration procedures complement replication.
 

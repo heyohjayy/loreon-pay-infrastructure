@@ -27,10 +27,12 @@ The [terraform](terraform/) directory contains example configurations for the te
 
 [test_staging_catalog_setup.py](python/test_staging_catalog_setup.py) and
 [test_staging_data_secrets.py](python/test_staging_data_secrets.py) check the
-staging setup scripts' credential handling and safeguards. From the repository
-root, run them without contacting AWS or Kubernetes:
+staging setup scripts' credential handling and safeguards. The
+[production setup checks](python/test_production_setup.py) cover production
+credential isolation. From the repository root, run them without contacting AWS
+or Kubernetes:
 
 ```shell
-python -B -m unittest discover -s infra/tests/python -p 'test_staging_*' -v
+python -B -m unittest discover -s infra/tests/python -p 'test_*' -v
 ```
 

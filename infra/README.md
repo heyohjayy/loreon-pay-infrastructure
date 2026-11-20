@@ -8,6 +8,7 @@ The infrastructure runs in AWS Europe (Ireland). Terraform manages the network, 
 - [Shared Kubernetes configuration](shared/kubernetes/) contains the reusable application manifests, namespaces, storage classes, and platform controllers.
 - [Development configuration](dev/) contains the dev application access, workload overlay, and data-service manifests.
 - [Staging and QA configuration](staging-qa/) contains the staging application settings and data-service setup.
+- [Production configuration](production/) contains the production workload overlay and data-service setup.
 - [Infrastructure tests](tests/) contains the test manifests, scripts, and Terraform examples.
 
 ## Network and cluster
@@ -35,6 +36,8 @@ The [StorageClass manifest](shared/kubernetes/platform/storage-class.yaml) defin
 
 Both use `WaitForFirstConsumer`, allowing Kubernetes to provision the volume in a suitable Availability Zone when a pod is scheduled. `loreon-gp3-database` is the default for claims that do not specify a storage class; its retained volumes require manual cleanup when no longer needed.
 
+The production catalog configuration defines a separate Multi-AZ RDS instance with seven days of automated backups and deletion protection. Removal requires disabling that protection and retaining a final snapshot. The PostgreSQL and Redis manifests each use one replica; their recovery and failover have not been verified.
+
 ## Jenkins host
 
 Jenkins runs on a dedicated `t3.medium` EC2 instance in a private subnet. The host has an encrypted root volume and an IAM role for AWS Systems Manager access. The instance has no public IP address; Session Manager provides access to the host.
@@ -56,7 +59,9 @@ Separate DynamoDB tables store cart items for `dev`, `staging-qa`, and `producti
 | [secrets.tf](shared/terraform/secrets.tf) | AWS Secrets Store CSI provider add-on |
 | [catalog-secrets.tf](shared/terraform/catalog-secrets.tf) | Secrets Manager entry for the development catalog database credentials |
 | [catalog-staging-qa.tf](shared/terraform/catalog-staging-qa.tf) | Staging catalog secret and workload identity for the shared non-production RDS instance |
+| [catalog-production.tf](shared/terraform/catalog-production.tf) | Separate Multi-AZ production catalog database, secret entry, and workload identity |
 | [staging-qa-data.tf](shared/terraform/staging-qa-data.tf) | Staging data-service secret entries and workload identities |
+| [production-data.tf](shared/terraform/production-data.tf) | Production data-service secret entries and workload identities |
 | [catalog-rds.tf](shared/terraform/catalog-rds.tf) | Development catalog database, its private network access, and TLS settings |
 | [orders-postgres.tf](shared/terraform/orders-postgres.tf) | Development orders database secrets and Pod Identity access |
 | [checkout-redis.tf](shared/terraform/checkout-redis.tf) | Development checkout Redis secret and Pod Identity access |
