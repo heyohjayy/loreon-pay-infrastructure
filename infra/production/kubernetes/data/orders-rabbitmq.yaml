@@ -1,0 +1,32 @@
+apiVersion: rabbitmq.com/v1beta1
+kind: RabbitmqCluster
+metadata:
+  name: rabbitmq
+  namespace: production
+  annotations:
+    # RabbitMQ 3.13 lacks the newer HTTP startup health endpoint.
+    rabbitmq.com/legacy-startup-probe: "true"
+spec:
+  # Three brokers are placed in different availability zones below. The
+  # supplied RabbitMQ 3 image is retained for the production deployment.
+  replicas: 3
+  image: rabbitmq:3-management
+  secretBackend:
+    externalSecret:
+      name: rabbitmq-admin-credentials
+  persistence:
+    storageClassName: loreon-gp3-database
+    storage: 5Gi
+  resources:
+    requests:
+      cpu: 500m
+      memory: 2Gi
+    limits:
+      memory: 2Gi
+  affinity:
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: rabbitmq
+          topologyKey: topology.kubernetes.io/zone
