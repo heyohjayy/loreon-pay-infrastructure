@@ -1,0 +1,146 @@
+{
+  "uid": "loreon-pay-production",
+  "title": "Loreon Pay - Production",
+  "description": "Production application, RabbitMQ, and worker-node metrics. RDS, DynamoDB, PostgreSQL, and Redis internals are not yet monitored here.",
+  "tags": ["loreon-pay", "production"],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "timezone": "browser",
+  "refresh": "30s",
+  "time": {"from": "now-1h", "to": "now"},
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "UI request rate by status",
+      "description": "Requests per second averaged over five minutes. Excludes actuator endpoints; static assets and synthetic requests remain included.",
+      "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by (status) (rate(http_server_requests_seconds_count{namespace=\"production\",service=\"ui\",uri!~\"/actuator.*\"}[5m]))", "legendFormat": "HTTP {{status}}", "range": true}],
+      "fieldConfig": {"defaults": {"unit": "reqps", "color": {"mode": "palette-classic"}, "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 10, "showPoints": "auto"}}, "overrides": []},
+      "options": {"legend": {"showLegend": true, "displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}}
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "UI 4xx and 5xx response rate",
+      "description": "Non-actuator client and server error responses per second. No data can mean no matching series or an unavailable target; 4xx responses need context.",
+      "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by (status) (rate(http_server_requests_seconds_count{namespace=\"production\",service=\"ui\",uri!~\"/actuator.*\",status=~\"4..|5..\"}[5m]))", "legendFormat": "HTTP {{status}}", "range": true}],
+      "fieldConfig": {"defaults": {"unit": "reqps", "color": {"mode": "palette-classic"}, "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 10, "showPoints": "auto"}}, "overrides": []},
+      "options": {"legend": {"showLegend": true, "displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}}
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Average UI response time",
+      "description": "Mean duration for non-actuator UI requests in the last five minutes. No data can mean there were no requests or metrics were unavailable; this is not a percentile.",
+      "gridPos": {"x": 0, "y": 8, "w": 6, "h": 5},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "(sum(rate(http_server_requests_seconds_sum{namespace=\"production\",service=\"ui\",uri!~\"/actuator.*\"}[5m])) / sum(rate(http_server_requests_seconds_count{namespace=\"production\",service=\"ui\",uri!~\"/actuator.*\"}[5m]))) and (sum(rate(http_server_requests_seconds_count{namespace=\"production\",service=\"ui\",uri!~\"/actuator.*\"}[5m])) > 0)", "instant": true, "range": false}],
+      "fieldConfig": {"defaults": {"unit": "s", "color": {"mode": "fixed", "fixedColor": "blue"}, "noValue": "No data"}, "overrides": []},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "value", "colorMode": "value", "graphMode": "none"}
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Order events in the last hour",
+      "description": "Approximate increase of the orders service's wildcard counter over one hour. This is a monitoring estimate, not the PostgreSQL order total.",
+      "gridPos": {"x": 6, "y": 8, "w": 6, "h": 5},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "sum(increase(watch_orders_total{namespace=\"production\",service=\"orders\",productId=\"*\"}[1h]))", "instant": true, "range": false}],
+      "fieldConfig": {"defaults": {"unit": "short", "decimals": 1, "color": {"mode": "fixed", "fixedColor": "blue"}, "noValue": "No data"}, "overrides": []},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "value", "colorMode": "value", "graphMode": "none"}
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Order queue: messages ready",
+      "description": "Messages waiting for a client to consume them from orders-orders-queue.",
+      "gridPos": {"x": 12, "y": 8, "w": 6, "h": 5},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "max(rabbitmq_detailed_queue_messages_ready{namespace=\"production\",service=\"rabbitmq\",queue=\"orders-orders-queue\"})", "instant": true, "range": false}],
+      "fieldConfig": {"defaults": {"unit": "short", "decimals": 0, "color": {"mode": "fixed", "fixedColor": "blue"}, "noValue": "No data"}, "overrides": []},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "value", "colorMode": "value", "graphMode": "none"}
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Order queue: active consumers",
+      "description": "Registered consumers for orders-orders-queue. During the demonstration the queue had zero consumers; downstream processing has not been verified.",
+      "gridPos": {"x": 18, "y": 8, "w": 6, "h": 5},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "max(rabbitmq_detailed_queue_consumers{namespace=\"production\",service=\"rabbitmq\",queue=\"orders-orders-queue\"})", "instant": true, "range": false}],
+      "fieldConfig": {"defaults": {"unit": "short", "decimals": 0, "color": {"mode": "fixed", "fixedColor": "blue"}, "noValue": "No data"}, "overrides": []},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "value", "colorMode": "value", "graphMode": "none"}
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Application pod readiness",
+      "description": "Readiness of production UI, catalog, carts, checkout, and orders pods owned by their ReplicaSets.",
+      "gridPos": {"x": 0, "y": 13, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "kube_pod_status_ready{namespace=\"production\",condition=\"true\"} * on (namespace, pod) group_left() kube_pod_owner{namespace=\"production\",owner_kind=\"ReplicaSet\",owner_name=~\"(ui|catalog|carts|checkout|orders)-.*\"}", "legendFormat": "{{pod}}", "instant": true, "range": false}],
+      "fieldConfig": {"defaults": {"unit": "short", "min": 0, "max": 1, "mappings": [{"type": "value", "options": {"0": {"text": "Not ready", "color": "red", "index": 0}, "1": {"text": "Ready", "color": "green", "index": 1}}}], "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}, "noValue": "No data"}, "overrides": []},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "value_and_name", "colorMode": "background", "graphMode": "none", "orientation": "auto"}
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Data service pod readiness",
+      "description": "Kubernetes readiness for PostgreSQL, Redis, and RabbitMQ pods. This does not test database queries, RDS, or DynamoDB.",
+      "gridPos": {"x": 12, "y": 13, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "kube_pod_status_ready{namespace=\"production\",condition=\"true\",pod=~\"orders-db-[0-9]+|checkout-redis-[0-9]+|rabbitmq-server-[0-9]+\"}", "legendFormat": "{{pod}}", "instant": true, "range": false}],
+      "fieldConfig": {"defaults": {"unit": "short", "min": 0, "max": 1, "mappings": [{"type": "value", "options": {"0": {"text": "Not ready", "color": "red", "index": 0}, "1": {"text": "Ready", "color": "green", "index": 1}}}], "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}, "noValue": "No data"}, "overrides": []},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "value_and_name", "colorMode": "background", "graphMode": "none", "orientation": "auto"}
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Worker CPU utilisation",
+      "description": "Percentage of CPU time not idle on each node-exporter target. The legend shows the worker's metrics endpoint.",
+      "gridPos": {"x": 0, "y": 21, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])))", "legendFormat": "{{instance}}", "range": true}],
+      "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100, "color": {"mode": "palette-classic"}, "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 10, "showPoints": "never"}}, "overrides": []},
+      "options": {"legend": {"showLegend": true, "displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}}
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Worker memory utilisation",
+      "description": "Percentage of node memory not reported as available. The legend shows the worker's metrics endpoint.",
+      "gridPos": {"x": 12, "y": 21, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)", "legendFormat": "{{instance}}", "range": true}],
+      "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100, "color": {"mode": "palette-classic"}, "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 10, "showPoints": "never"}}, "overrides": []},
+      "options": {"legend": {"showLegend": true, "displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}}
+    },
+    {
+      "id": 11,
+      "type": "bargauge",
+      "title": "Worker allocatable CPU (cores)",
+      "description": "CPU capacity available for Kubernetes workloads on each node, after system reservations. This is capacity, not current usage.",
+      "gridPos": {"x": 0, "y": 29, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "kube_node_status_allocatable{resource=\"cpu\",unit=\"core\"}", "legendFormat": "{{node}}", "instant": true, "range": false}],
+      "fieldConfig": {"defaults": {"unit": "short", "decimals": 2, "min": 0, "color": {"mode": "fixed", "fixedColor": "blue"}, "noValue": "No data"}, "overrides": []},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "orientation": "horizontal", "displayMode": "basic", "showUnfilled": true}
+    },
+    {
+      "id": 12,
+      "type": "bargauge",
+      "title": "Worker allocatable memory",
+      "description": "Memory capacity available for Kubernetes workloads on each node, after system reservations. This is capacity, not current usage.",
+      "gridPos": {"x": 12, "y": 29, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "kube_node_status_allocatable{resource=\"memory\",unit=\"byte\"}", "legendFormat": "{{node}}", "instant": true, "range": false}],
+      "fieldConfig": {"defaults": {"unit": "bytes", "min": 0, "color": {"mode": "fixed", "fixedColor": "blue"}, "noValue": "No data"}, "overrides": []},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "orientation": "horizontal", "displayMode": "basic", "showUnfilled": true}
+    }
+  ]
+}

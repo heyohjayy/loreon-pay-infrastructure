@@ -23,6 +23,10 @@ The Amazon VPC CNI add-on provides pod networking and supports Kubernetes networ
 
 The Metrics Server add-on supplies current pod and node CPU and memory usage to Kubernetes. Horizontal Pod Autoscalers use these readings to adjust application replica counts.
 
+The [monitoring Helm values](shared/kubernetes/platform/monitoring/values.yaml) configure Prometheus, Grafana, Alertmanager, and cluster metrics collectors in the shared `monitoring` namespace. Prometheus and Grafana use private Services and demonstration storage volumes. The production overlay defines application and RabbitMQ ServiceMonitors and an application ingress policy; Slack notifications remain to be configured.
+
+The [production dashboard configuration](shared/kubernetes/platform/monitoring/dashboards/) defines a Grafana dashboard for UI traffic and response times, pod readiness, worker resources, and RabbitMQ queue metrics. PostgreSQL, Redis, RDS, and DynamoDB internals are not included.
+
 ## Kubernetes environments and storage
 
 The `dev`, `staging-qa`, and `production` namespaces organize workloads by environment. The [namespace manifest](shared/kubernetes/platform/namespaces.yaml) defines all three.

@@ -5,12 +5,42 @@ namespace: production
 resources:
   - ../../../../shared/kubernetes/apps/deployments
   - network-policies.yaml
+  - horizontal-pod-autoscalers.yaml
+  - application-metrics.yaml
+  - rabbitmq-metrics.yaml
 configMapGenerator:
   - name: app-runtime
     literals:
       - aws-region=eu-west-1
       - carts-table=loreon-pay-production-carts
 patches:
+  # Let production HPAs control replica counts on future overlay applies.
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      labelSelector: app.kubernetes.io/part-of=loreon-pay
+    patch: |-
+      - op: remove
+        path: /spec/replicas
+  # Prefer spreading replicas of each application across Availability Zones.
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      labelSelector: app.kubernetes.io/part-of=loreon-pay
+    patch: |-
+      - op: add
+        path: /spec/template/spec/topologySpreadConstraints
+        value:
+          - maxSkew: 1
+            topologyKey: topology.kubernetes.io/zone
+            whenUnsatisfiable: ScheduleAnyway
+            labelSelector:
+              matchLabels:
+                app.kubernetes.io/part-of: loreon-pay
+            matchLabelKeys:
+              - app.kubernetes.io/name
   - target:
       group: apps
       version: v1

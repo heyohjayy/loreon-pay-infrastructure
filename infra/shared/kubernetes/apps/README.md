@@ -18,13 +18,31 @@ their image names are placeholders.
 | [Dev kustomization](../../../dev/kubernetes/apps/workloads/kustomization.yaml) | Pins the dev images and supplies the region and dev carts table name. |
 | [Staging kustomization](../../../staging-qa/kubernetes/apps/workloads/kustomization.yaml) | Reuses the verified images with the staging catalog and carts settings. |
 | [Production kustomization](../../../production/kubernetes/apps/workloads/kustomization.yaml) | Reuses the verified images with the production catalog and carts settings. |
+| [Production application metrics](../../../production/kubernetes/apps/workloads/application-metrics.yaml) | Discovers the five application metrics endpoints and permits the monitoring Prometheus pod to reach the backends. |
 | [network-policies.yaml](../../../dev/kubernetes/apps/workloads/network-policies.yaml) | Defines the permitted UI-to-backend and checkout-to-orders ingress paths. |
 
 Each Deployment starts with one replica and the resource requests and limits
 from the supplied charts. Startup, readiness, and liveness probes use the
 applications' health endpoints. Rolling updates allow one new pod before the
-old pod is removed. These are starting settings for dev; capacity, placement,
-autoscaling, and failure behavior are assessed in the monitoring phase.
+old pod is removed.
+
+For this portfolio demonstration, the production overlay includes an
+[HPA configuration](../../../production/kubernetes/apps/workloads/horizontal-pod-autoscalers.yaml)
+for each application. It starts with one to three replicas and a 70% CPU
+utilization target; these values require load testing. Dev and staging-QA retain
+their fixed replica settings to keep the demonstration within the project scope.
+One replica does not provide high availability, and HPA alone does not ensure
+replicas are distributed across Availability Zones. The production overlay
+prefers spreading each application's replicas across zones when scheduling;
+this preference does not guarantee placement or create extra replicas.
+
+The production metrics configuration excludes the catalog HTTP request counter
+because its `url` label contains the full request URL, including query strings.
+Normalize that label before collecting the counter. Other exposed catalog metrics
+remain available to scrape.
+
+The production overlay also defines a RabbitMQ ServiceMonitor for broker health,
+per-queue message counts, and consumer counts.
 
 ## Application credential access
 
@@ -96,8 +114,9 @@ orders. Network policies are additive, so other policies can allow additional
 traffic. The UI, data-service pods, and outbound traffic are not restricted by
 these policies. DNS, the AWS Pod Identity agent, DynamoDB, and database
 connections must also be checked against any other policies present in the
-cluster. The UI's external ALB access is configured separately. Monitoring in
-another namespace will need its own allowed ingress paths when it is added.
+cluster. The UI's external ALB access is configured separately. The production
+overlay adds an ingress policy for Prometheus in the monitoring namespace;
+dev and staging application metrics do not have that policy.
 
 The UI includes `/utility` endpoints that can stress or shut down the service.
 Restrict access to those endpoints before exposing the UI publicly.

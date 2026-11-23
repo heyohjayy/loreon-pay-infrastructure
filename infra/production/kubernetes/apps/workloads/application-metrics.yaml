@@ -1,0 +1,83 @@
+# Prometheus discovers the Java application metrics on their Actuator endpoint.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: loreon-pay-java
+  labels:
+    release: monitoring
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: loreon-pay
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [ui, carts, orders]
+  endpoints:
+    - port: http
+      path: /actuator/prometheus
+      interval: 30s
+---
+# Catalog exposes /metrics. Its request counter includes raw URLs, so leave
+# that counter out until the application can emit normalized route labels.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: loreon-pay-catalog
+  labels:
+    release: monitoring
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: loreon-pay
+      app.kubernetes.io/name: catalog
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+      metricRelabelings:
+        - sourceLabels: [__name__]
+          regex: gin_requests_total
+          action: drop
+---
+# Checkout also exposes metrics at /metrics.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: loreon-pay-checkout
+  labels:
+    release: monitoring
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: loreon-pay
+      app.kubernetes.io/name: checkout
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+---
+# Permit the monitoring Prometheus pod to reach the protected application pods.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: application-metrics-from-prometheus
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [catalog, carts, checkout, orders]
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+              prometheus: monitoring-kube-prometheus-prometheus
+      ports:
+        - protocol: TCP
+          port: 8080

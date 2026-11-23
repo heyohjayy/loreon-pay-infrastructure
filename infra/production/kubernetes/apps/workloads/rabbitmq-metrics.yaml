@@ -1,0 +1,28 @@
+# Scrape broker metrics and per-queue message and consumer counts.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: loreon-pay-rabbitmq
+  labels:
+    release: monitoring
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: rabbitmq
+      app.kubernetes.io/name: rabbitmq
+      app.kubernetes.io/part-of: rabbitmq
+  endpoints:
+    - port: prometheus
+      path: /metrics
+      interval: 30s
+      relabelings:
+        - targetLabel: metrics_type
+          replacement: broker
+    - port: prometheus
+      path: /metrics/detailed
+      interval: 30s
+      params:
+        family: [queue_coarse_metrics, queue_consumer_count]
+      relabelings:
+        - targetLabel: metrics_type
+          replacement: queue
