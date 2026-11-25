@@ -23,7 +23,10 @@ The Amazon VPC CNI add-on provides pod networking and supports Kubernetes networ
 
 The Metrics Server add-on supplies current pod and node CPU and memory usage to Kubernetes. Horizontal Pod Autoscalers use these readings to adjust application replica counts.
 
-The [monitoring Helm values](shared/kubernetes/platform/monitoring/values.yaml) configure Prometheus, Grafana, Alertmanager, and cluster metrics collectors in the shared `monitoring` namespace. Prometheus and Grafana use private Services and demonstration storage volumes. The production overlay defines application and RabbitMQ ServiceMonitors and an application ingress policy; Slack notifications remain to be configured.
+The [monitoring Helm values](shared/kubernetes/platform/monitoring/values.yaml) configure Prometheus, Grafana, Alertmanager, and cluster metrics collectors in the shared `monitoring` namespace. Prometheus and Grafana use private Services and demonstration storage volumes. The production overlay defines application and RabbitMQ ServiceMonitors and an application ingress policy. The [alert values](shared/kubernetes/platform/monitoring/alerts-values.yaml) route selected production and shared-cluster alerts to Slack `#loreon-pay-monitoring`.
+
+> [!NOTE]
+> Prometheus is configured for up to **32 days** of metric retention, with a **20 GiB retention size limit** and a **25 GiB gp3 EBS volume**. The size limit can shorten the retained history. At the AWS Ireland gp3 list price when last checked, the volume’s estimated storage cost was **$2.20 per month**. Charges depend on the time provisioned, current pricing, credits, discounts and taxes.
 
 The [production dashboard configuration](shared/kubernetes/platform/monitoring/dashboards/) defines a Grafana dashboard for UI traffic and response times, pod readiness, worker resources, and RabbitMQ queue metrics. PostgreSQL, Redis, RDS, and DynamoDB internals are not included.
 

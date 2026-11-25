@@ -8,6 +8,7 @@ Thumbs.db
 
 # Local planning notes and reference pointers
 .local-notes/
+.codex-remote-attachments/
 /SERVICE_LEVELS.md
 # The tracked evidence draft is also marked skip-worktree locally until publication.
 /docs/EVIDENCE.md
@@ -15,6 +16,8 @@ docs/LOCAL_VALIDATION.md
 docs/validation/
 
 # Build output (each service also carries its own .gitignore)
+__pycache__/
+*.py[cod]
 target/
 node_modules/
 dist/

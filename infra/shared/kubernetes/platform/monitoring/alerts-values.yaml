@@ -1,0 +1,93 @@
+# Alert rules and Slack routing for the shared monitoring stack.
+customRules:
+  KubePodNotReady:
+    for: 0m
+  KubeNodeNotReady:
+    for: 7m
+  KubeHpaMaxedOut:
+    for: 10m
+
+defaultRules:
+  # Use the current crash-loop state so an alert can clear after recovery.
+  disabled:
+    KubePodCrashLooping: true
+  additionalRuleAnnotations:
+    KubePodNotReady:
+      summary: Pod is not ready.
+      description: 'Pod {{ $labels.namespace }}/{{ $labels.pod }} is not ready.'
+    KubeNodeNotReady:
+      description: 'Worker node {{ $labels.node }} has been unready for seven minutes.'
+    KubeHpaMaxedOut:
+      description: 'HPA {{ $labels.namespace }}/{{ $labels.horizontalpodautoscaler }} has been at its maximum for ten minutes.'
+
+additionalPrometheusRulesMap:
+  loreon-pod-failures:
+    groups:
+      - name: loreon-pod-failures
+        rules:
+          - alert: KubePodCrashLooping
+            expr: kube_pod_container_status_waiting_reason{job="kube-state-metrics",reason="CrashLoopBackOff"} == 1
+            labels:
+              severity: warning
+            annotations:
+              summary: Pod is crash looping.
+              description: 'Container {{ $labels.container }} in pod {{ $labels.namespace }}/{{ $labels.pod }} is in CrashLoopBackOff.'
+          - alert: LoreonPodFailed
+            expr: kube_pod_status_phase{job="kube-state-metrics",phase="Failed"} == 1
+            labels:
+              severity: warning
+            annotations:
+              summary: Pod has failed.
+              description: 'Pod {{ $labels.namespace }}/{{ $labels.pod }} is in the Failed phase.'
+
+alertmanager:
+  alertmanagerSpec:
+    secrets:
+      - loreon-pay-slack-webhook
+  config:
+    route:
+      group_by: [namespace, alertname]
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 12h
+      receiver: 'null'
+      routes:
+        - receiver: 'null'
+          matchers:
+            - alertname="Watchdog"
+        - receiver: slack-monitoring
+          group_by: [namespace, pod]
+          group_wait: 0s
+          group_interval: 15s
+          repeat_interval: 5m
+          matchers:
+            - namespace="production"
+            - alertname=~"KubePodCrashLooping|KubePodNotReady|LoreonPodFailed"
+        - receiver: slack-monitoring
+          matchers:
+            - namespace="production"
+            - alertname=~"KubeDeploymentReplicasMismatch|KubeStatefulSetReplicasMismatch|KubeHpaMaxedOut"
+        - receiver: slack-monitoring
+          matchers:
+            - namespace=~"production|monitoring"
+            - alertname="KubePersistentVolumeFillingUp"
+        - receiver: slack-monitoring
+          matchers:
+            - alertname=~"KubeNodeNotReady|KubeCPUOvercommit|KubeMemoryOvercommit"
+    receivers:
+      - name: 'null'
+      - name: slack-monitoring
+        slack_configs:
+          - api_url_file: /etc/alertmanager/secrets/loreon-pay-slack-webhook/webhook-url
+            channel: '#loreon-pay-monitoring'
+            send_resolved: true
+            text: |-
+              {{ range .Alerts }}*Status:* {{ .Status }}
+              *Alert:* {{ .Labels.alertname }}
+              {{ if .Labels.namespace }}*Namespace:* {{ .Labels.namespace }}{{ end }}
+              {{ if .Labels.pod }}*Pod:* {{ .Labels.pod }}{{ end }}
+              {{ if .Labels.node }}*Worker node:* {{ .Labels.node }}{{ end }}
+              {{ if .Annotations.summary }}*Summary:* {{ .Annotations.summary }}{{ end }}
+              {{ if .Annotations.description }}*Details:* {{ .Annotations.description }}{{ end }}
+              *Respond:* Platform operator; involve the affected service owner as needed.
+              {{ end }}

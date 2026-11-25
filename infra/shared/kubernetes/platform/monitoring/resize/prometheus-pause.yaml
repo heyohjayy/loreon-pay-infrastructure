@@ -1,0 +1,8 @@
+spec:
+  paused: true
+  storage:
+    volumeClaimTemplate:
+      spec:
+        resources:
+          requests:
+            storage: 25Gi

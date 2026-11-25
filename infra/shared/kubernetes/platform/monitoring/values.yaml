@@ -25,8 +25,11 @@ prometheus:
   ingress:
     enabled: false
   prometheusSpec:
-    retention: 7d
-    retentionSize: 4GiB
+    # Expand an existing 5Gi claim before applying these settings. Leave a
+    # small time buffer beyond the 30-day SLO window; the size limit can
+    # shorten retention if ingestion grows, so monitor disk use and data age.
+    retention: 32d
+    retentionSize: 20GiB
     resources:
       requests:
         cpu: 200m
@@ -38,7 +41,7 @@ prometheus:
           accessModes: [ReadWriteOnce]
           resources:
             requests:
-              storage: 5Gi
+              storage: 25Gi
 
 alertmanager:
   service:

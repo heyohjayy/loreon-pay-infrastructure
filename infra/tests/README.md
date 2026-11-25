@@ -14,6 +14,7 @@ The [k8s](k8s/) directory contains test manifests and the catalog setup and test
 | [network-policy-test.yaml](k8s/network-policy-test.yaml) | Creates a client and server for a connectivity test. |
 | [network-policy-deny.yaml](k8s/network-policy-deny.yaml) | Blocks ingress to the test server to check that network policies are enforced. |
 | [karpenter-scale-test.yaml](k8s/karpenter-scale-test.yaml) | Requests a Karpenter-managed node to check node provisioning and cleanup. |
+| [monitoring-alert-test.yaml](k8s/monitoring-alert-test.yaml) | Creates a short-lived production test pod that exits with an error to check failed-pod alerts and Slack notifications. |
 | [catalog-rds-client.yaml](k8s/catalog-rds-client.yaml) | Provides a temporary MariaDB client pod for checking the dev catalog database. |
 | [catalog-rds-test.ps1](k8s/catalog-rds-test.ps1) | Configures the dev catalog application's database login and runs a temporary read/write test over TLS. |
 | [catalog-rds-test.py](k8s/catalog-rds-test.py) | Provides the same catalog setup and TLS test for a Python-based workflow. |
