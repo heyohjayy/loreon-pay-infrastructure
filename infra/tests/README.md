@@ -24,6 +24,10 @@ The [k8s](k8s/) directory contains test manifests and the catalog setup and test
 
 The [terraform](terraform/) directory contains example configurations for the temporary IAM roles and Pod Identity associations used by the identity and secrets tests. The secrets example also creates a test secret. Copy an example into the [Terraform root](../shared/terraform/) when running its test, review the plan, and remove it when cleaning up.
 
+## Controlled UI load test
+
+The [UI load generator](python/hpa_ui_load_test.py) sends bounded synthetic GET requests through a local port-forward. Its baseline profile targets up to five requests per second; the `ramp-50` profile increases from 10 to 25 and then 50 requests per second. It stops on a failed request or sustained slow responses and saves its result locally in `.local-notes/`. A port-forward selects one pod, so this does not measure load-balanced service capacity. Obtain approval for production load and any possible additional worker cost before running it.
+
 ## Local script checks
 
 [test_staging_catalog_setup.py](python/test_staging_catalog_setup.py) and
