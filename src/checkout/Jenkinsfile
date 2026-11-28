@@ -42,12 +42,16 @@ pipeline {
                 // Scanners must already be installed on the agent; this stage checks their PATH.
                 sh '''
                     set -eu
-                    for tool in git docker trufflehog gitleaks hadolint trivy semgrep checkov kube-linter; do
+                    for tool in git docker trufflehog gitleaks hadolint trivy semgrep checkov kube-linter kubectl; do
                         command -v "$tool" >/dev/null || {
                             echo "Required tool is missing: $tool"
                             exit 1
                         }
                     done
+                    [ -x /opt/checkov/bin/python ] || {
+                        echo "Required Checkov Python environment is missing."
+                        exit 1
+                    }
                     docker version >/dev/null
                     docker buildx version
 
@@ -64,7 +68,7 @@ pipeline {
             steps {
                 // Scan this service's history and its base manifest, including its Jenkinsfile.
                 writeFile file: 'secret-scan-paths.txt',
-                    text: '^src/checkout/.*\n^infra/shared/kubernetes/apps/deployments/checkout[.]yaml$\n'
+                    text: '^src/checkout/.*\n^infra/shared/kubernetes/apps/deployments/checkout[.]yaml$\n^infra/shared/kubernetes/apps/prepare_service_scan[.]py$\n'
                 script {
                     // Suppress raw secret values. A confirmed finding or scan error stops publication.
                     def secretStatus = sh(
@@ -85,7 +89,7 @@ pipeline {
                     def leakStatus = sh(
                         script: '''
                             gitleaks git --redact=100 --exit-code=2 \
-                                --log-opts="HEAD -- $SERVICE_DIR $SERVICE_MANIFEST" .
+                                --log-opts="HEAD -- $SERVICE_DIR $SERVICE_MANIFEST infra/shared/kubernetes/apps/prepare_service_scan.py" .
                         ''',
                         returnStatus: true
                     )
@@ -105,18 +109,27 @@ pipeline {
                 sh '''
                     set -eu
                     hadolint --failure-threshold error "$SERVICE_DIR/Dockerfile"
-                    semgrep scan --config p/security-audit --error "$SERVICE_DIR"
+                    semgrep scan --config p/security-audit --error "$SERVICE_DIR" \
+                        infra/shared/kubernetes/apps/prepare_service_scan.py
                 '''
             }
         }
 
         stage('Check Kubernetes manifest') {
             steps {
-                // Check this service's base manifest. Environment overlays and shared Terraform need separate validation.
+                // Render the production configuration and scan only this service and its relevant context.
                 sh '''
                     set -eu
-                    checkov -f "$SERVICE_MANIFEST" --framework kubernetes --quiet
-                    kube-linter lint "$SERVICE_MANIFEST"
+                    scan_dir="$(mktemp -d)"
+                    trap 'rm -rf "$scan_dir"' EXIT
+                    kubectl kustomize infra/production/kubernetes/apps/workloads > "$scan_dir/workloads.yaml"
+                    /opt/checkov/bin/python infra/shared/kubernetes/apps/prepare_service_scan.py \
+                        "$SERVICE" "$scan_dir/workloads.yaml" \
+                        infra/production/kubernetes/apps/catalog-secret-access.yaml \
+                        infra/production/kubernetes/apps/application-secret-access.yaml \
+                        > "$scan_dir/service.yaml"
+                    checkov -f "$scan_dir/service.yaml" --framework kubernetes --quiet
+                    kube-linter lint "$scan_dir/service.yaml"
                 '''
             }
         }

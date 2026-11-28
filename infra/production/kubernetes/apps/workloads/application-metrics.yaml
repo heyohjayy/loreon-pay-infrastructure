@@ -57,7 +57,7 @@ spec:
       path: /metrics
       interval: 30s
 ---
-# Permit the monitoring Prometheus pod to reach the protected application pods.
+# Permit the monitoring Prometheus pod to reach all application pods, including the UI.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -67,7 +67,7 @@ spec:
     matchExpressions:
       - key: app.kubernetes.io/name
         operator: In
-        values: [catalog, carts, checkout, orders]
+        values: [ui, catalog, carts, checkout, orders]
   policyTypes: [Ingress]
   ingress:
     - from:

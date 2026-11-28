@@ -44,13 +44,15 @@ RUN dnf -q -y swap libcurl-minimal libcurl-full \
     && dnf -q -y swap curl-minimal curl-full
 
 ENV APPUSER=appuser
-ENV APPUID=1000
-ENV APPGID=1000
+ENV APPUID=10001
+ENV APPGID=10001
 
-RUN useradd \
+# Keep the image's account aligned with the Kubernetes security context.
+RUN groupadd --gid "$APPGID" "$APPUSER" && \
+    useradd \
     --home "/app" \
     --create-home \
-    --user-group \
+    --gid "$APPGID" \
     --uid "$APPUID" \
     "$APPUSER"
 

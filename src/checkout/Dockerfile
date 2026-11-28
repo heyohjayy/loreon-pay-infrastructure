@@ -21,20 +21,22 @@ RUN dnf --setopt=install_weak_deps=False install -q -y \
 RUN alternatives --install /usr/bin/node node /usr/bin/node-20 90
 
 ENV APPUSER=appuser
-ENV APPUID=1000
-ENV APPGID=1000
+ENV APPUID=10001
+ENV APPGID=10001
 
-RUN useradd \
+# Keep the image's account aligned with the Kubernetes security context.
+RUN groupadd --gid "$APPGID" "$APPUSER" && \
+    useradd \
     --home "/app" \
     --create-home \
-    --user-group \
+    --gid "$APPGID" \
     --uid "$APPUID" \
     "$APPUSER"
 
 WORKDIR /app
 USER appuser
 
-COPY --chown=node:node --from=build /usr/src/app/node_modules ./node_modules
-COPY --chown=node:node --from=build /usr/src/app/dist ./dist
+COPY --chown=appuser:appuser --from=build /usr/src/app/node_modules ./node_modules
+COPY --chown=appuser:appuser --from=build /usr/src/app/dist ./dist
 
 ENTRYPOINT [ "node", "dist/main.js" ]

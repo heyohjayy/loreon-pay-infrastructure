@@ -21,10 +21,9 @@ package africa.loreon.pay.ui.services.metadata.providers;
 import africa.loreon.pay.ui.services.metadata.MetadataAttribute;
 import africa.loreon.pay.ui.services.metadata.MetadataProvider;
 import africa.loreon.pay.ui.services.metadata.MetadataSet;
-import java.nio.file.Files;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Component;
 
 record Pair(String env, String attribute) {
@@ -34,8 +33,6 @@ record Pair(String env, String attribute) {
 @Component
 public class KubernetesMetadataProvider implements MetadataProvider {
 
-  private static final String K8S_TOKEN_PATH =
-    "/var/run/secrets/kubernetes.io/serviceaccount/token";
   private static final Pair[] METADATA_ENV_VARS = {
     new Pair("METADATA_KUBERNETES_POD_NAME", "pod.name"),
     new Pair("METADATA_KUBERNETES_NAMESPACE", "pod.namespace"),
@@ -44,14 +41,20 @@ public class KubernetesMetadataProvider implements MetadataProvider {
 
   @Override
   public MetadataSet get() {
-    if (!Files.exists(Paths.get(K8S_TOKEN_PATH))) {
+    return fromEnvironment(System.getenv());
+  }
+
+  // The downward API provides the pod name without mounting an API token.
+  static MetadataSet fromEnvironment(Map<String, String> environment) {
+    String podName = environment.get("METADATA_KUBERNETES_POD_NAME");
+    if (podName == null || podName.isEmpty()) {
       return null;
     }
 
     List<MetadataAttribute> attributes = new ArrayList<>();
 
     for (Pair envVar : METADATA_ENV_VARS) {
-      String value = System.getenv(envVar.env());
+      String value = environment.get(envVar.env());
       if (value != null && !value.isEmpty()) {
         attributes.add(new MetadataAttribute(envVar.attribute(), value, "k8s"));
       }
