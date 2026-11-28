@@ -70,7 +70,7 @@ pipeline {
                     def secretStatus = sh(
                         script: '''
                             set +x
-                            trufflehog git file://. --branch HEAD \
+                            trufflehog --no-update git file://. --branch HEAD \
                                 --include-paths secret-scan-paths.txt --results=verified \
                                 --fail --fail-on-scan-errors >/dev/null 2>&1
                         ''',
