@@ -1,0 +1,200 @@
+// This job builds and publishes only carts.
+// Configure its GitHub trigger and Included Regions in the Jenkins job's Git SCM settings.
+// Deployment is intentionally deferred until the release route and EKS access are configured.
+pipeline {
+    agent { label 'docker-builder' }
+
+    options {
+        // Keep checkout visible and serialize releases within this service's job.
+        skipDefaultCheckout(true)
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+
+    environment {
+        IMAGE_OWNER = 'ohjayy'
+        SERVICE = 'carts'
+        SERVICE_DIR = 'src/cart'
+        SERVICE_MANIFEST = 'infra/shared/kubernetes/apps/deployments/carts.yaml'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                // Remove stale outputs, then inherit the branch, credential and path filter from SCM.
+                deleteDir()
+                checkout scm
+                script {
+                    env.SOURCE_SHA = sh(
+                        script: 'git rev-parse HEAD',
+                        returnStdout: true
+                    ).trim()
+                    env.IMAGE_REF = env.IMAGE_OWNER + '/loreon-pay-' + env.SERVICE + ':' + env.SOURCE_SHA
+                    env.TEST_IMAGE = 'loreon-pay-' + env.SERVICE + '-test:' + env.BUILD_NUMBER
+                    currentBuild.description = env.SERVICE + ' | Commit ' + env.SOURCE_SHA.take(12)
+                }
+                echo 'Building ' + env.SERVICE + ' from commit ' + env.SOURCE_SHA
+            }
+        }
+
+        stage('Check agent tools') {
+            steps {
+                // Install the agreed scanner versions on the agent before the first full run.
+                sh '''
+                    set -eu
+                    for tool in git docker trufflehog gitleaks hadolint trivy semgrep checkov kube-linter; do
+                        command -v "$tool" >/dev/null || {
+                            echo "Required tool is missing: $tool"
+                            exit 1
+                        }
+                    done
+                    docker version >/dev/null
+                    docker buildx version
+
+                    # History scanning requires a full checkout.
+                    if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+                        echo "Disable shallow cloning in this job's Git SCM configuration."
+                        exit 1
+                    fi
+                '''
+            }
+        }
+
+        stage('Check for secrets') {
+            steps {
+                // Scan this service's history and its base manifest, including its Jenkinsfile.
+                writeFile file: 'secret-scan-paths.txt',
+                    text: '^src/cart/.*\n^infra/shared/kubernetes/apps/deployments/carts[.]yaml$\n'
+                script {
+                    // Suppress raw secret values. A confirmed finding or scan error stops publication.
+                    def secretStatus = sh(
+                        script: '''
+                            set +x
+                            trufflehog git file://. --branch HEAD \
+                                --include-paths secret-scan-paths.txt --results=verified \
+                                --fail --fail-on-scan-errors >/dev/null 2>&1
+                        ''',
+                        returnStatus: true
+                    )
+                    if (secretStatus != 0) {
+                        error('TruffleHog blocked this release (exit ' + secretStatus +
+                            '). Review findings or scan errors securely before retrying.')
+                    }
+
+                    // Retain the agreed Gitleaks review policy; operational errors still fail.
+                    def leakStatus = sh(
+                        script: '''
+                            gitleaks git --redact=100 --exit-code=2 \
+                                --log-opts="HEAD -- $SERVICE_DIR $SERVICE_MANIFEST" .
+                        ''',
+                        returnStatus: true
+                    )
+                    if (leakStatus == 2) {
+                        echo 'Gitleaks reported findings for review.'
+                        currentBuild.description += ' | Gitleaks review'
+                    } else if (leakStatus != 0) {
+                        error('Gitleaks could not complete (exit ' + leakStatus + ').')
+                    }
+                }
+            }
+        }
+
+        stage('Check Dockerfile and source') {
+            steps {
+                // Check this service's Dockerfile and source code.
+                sh '''
+                    set -eu
+                    hadolint --failure-threshold error "$SERVICE_DIR/Dockerfile"
+                    semgrep scan --config p/security-audit --error "$SERVICE_DIR"
+                '''
+            }
+        }
+
+        stage('Check Kubernetes manifest') {
+            steps {
+                // Check this service's base manifest. Environment overlays and shared Terraform need separate validation.
+                sh '''
+                    set -eu
+                    checkov -f "$SERVICE_MANIFEST" --framework kubernetes --quiet
+                    kube-linter lint "$SERVICE_MANIFEST"
+                '''
+            }
+        }
+
+        stage('Run application tests') {
+            steps {
+                // Run the existing controller tests with the mocked CartService.
+                // Use the Docker build stage so language runtimes come from the service Dockerfile.
+                sh '''
+                    set -eu
+                    docker build --target build-env -t "$TEST_IMAGE" "$SERVICE_DIR"
+                    docker run --rm "$TEST_IMAGE" ./mvnw -B -Dtest=CartsControllerTests test
+                '''
+            }
+        }
+
+        stage('Build release image') {
+            steps {
+                // Build one release image and identify its source with the commit SHA.
+                sh '''
+                    set -eu
+                    docker build -t "$IMAGE_REF" "$SERVICE_DIR"
+                '''
+            }
+        }
+
+        stage('Scan release image') {
+            steps {
+                // Scan the local image before allowing a registry push.
+                sh '''
+                    set -eu
+                    trivy image --image-src docker --scanners vuln \
+                        --severity HIGH,CRITICAL --exit-code 1 "$IMAGE_REF"
+                '''
+            }
+        }
+
+        stage('Publish and record release') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'docker-hub-loreon-pay',
+                    usernameVariable: 'HUB_USER',
+                    passwordVariable: 'HUB_TOKEN'
+                )]) {
+                    sh '''
+                        set +x
+                        set -eu
+
+                        # Give this job its own temporary registry login, even when jobs share an agent.
+                        DOCKER_CONFIG="$(mktemp -d)"
+                        export DOCKER_CONFIG
+                        trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+                        printf '%s' "$HUB_TOKEN" |
+                            docker login --username "$HUB_USER" --password-stdin
+
+                        docker push "$IMAGE_REF"
+
+                        # Future deployment uses the recorded immutable digest.
+                        docker buildx imagetools inspect "$IMAGE_REF" > registry-image.txt
+                        digest=$(awk '$1 == "Digest:" {print $2; exit}' registry-image.txt)
+                        printf '%s\\n' "$digest" | grep -Eq '^sha256:[0-9a-f]{64}$'
+
+                        printf 'commit=%s\\n' "$SOURCE_SHA" > release-images.txt
+                        printf '%s=%s/loreon-pay-%s@%s\\n' \
+                            "$SERVICE" "$IMAGE_OWNER" "$SERVICE" "$digest" >> release-images.txt
+                    '''
+                }
+                // Each job archives its own service's release record.
+                archiveArtifacts artifacts: 'release-images.txt', fingerprint: true
+            }
+        }
+
+        stage('Deploy and verify') {
+            // Enable only after this service's deployment, verification and rollback are implemented.
+            when { expression { false } }
+            steps {
+                error('Configure service-specific deployment and rollback before enabling this stage.')
+            }
+        }
+    }
+}
