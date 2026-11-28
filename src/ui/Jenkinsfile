@@ -25,6 +25,8 @@ pipeline {
                 deleteDir()
                 checkout scm
                 script {
+                    // Keep the scan state mutable and fail closed until the scan completes.
+                    env.TRIVY_SCAN_STATUS = 'NOT_RUN'
                     env.SOURCE_SHA = sh(
                         script: 'git rev-parse HEAD',
                         returnStdout: true
@@ -159,12 +161,37 @@ pipeline {
 
         stage('Scan release image') {
             steps {
-                // Scan the local image before allowing a registry push.
+                // A scan error still fails the job. Findings are recorded for the demonstration.
                 sh '''
                     set -eu
                     trivy image --image-src docker --scanners vuln \
-                        --severity HIGH,CRITICAL --exit-code 1 "$IMAGE_REF"
+                        --severity HIGH,CRITICAL --exit-code 0 \
+                        --format json --output trivy-image-report.json "$IMAGE_REF"
                 '''
+
+                // Keep the full HIGH/CRITICAL report with this build and its image reference.
+                archiveArtifacts artifacts: 'trivy-image-report.json', fingerprint: true
+
+                script {
+                    // 42 is reserved for findings; any other nonzero result is a reporting error.
+                    def reportStatus = sh(
+                        script: '''
+                            trivy convert --format table --scanners vuln \
+                                --severity HIGH,CRITICAL --exit-code 42 trivy-image-report.json
+                        ''',
+                        returnStatus: true
+                    )
+                    if (reportStatus == 42) {
+                        env.TRIVY_SCAN_STATUS = 'FINDINGS'
+                        currentBuild.description += ' | Trivy review'
+                        unstable('Trivy found HIGH or CRITICAL vulnerabilities. Review the archived report before production.')
+                    } else if (reportStatus == 0) {
+                        env.TRIVY_SCAN_STATUS = 'CLEAR'
+                        echo 'Trivy found no HIGH or CRITICAL image vulnerabilities.'
+                    } else {
+                        error('Trivy could not evaluate the image report (exit ' + reportStatus + ').')
+                    }
+                }
             }
         }
 
@@ -207,7 +234,13 @@ pipeline {
             // Enable only after this service's deployment, verification and rollback are implemented.
             when { expression { false } }
             steps {
-                error('Configure service-specific deployment and rollback before enabling this stage.')
+                script {
+                    // An exception process is not configured; findings and missing scans remain blocked.
+                    if (env.TRIVY_SCAN_STATUS != 'CLEAR') {
+                        error('Production blocked: the Trivy scan has findings or did not complete. An approved exception process must be implemented before any exception is used.')
+                    }
+                }
+                error('Configure service-specific deployment, digest verification and rollback before enabling this stage.')
             }
         }
     }
