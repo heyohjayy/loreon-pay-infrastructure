@@ -39,7 +39,7 @@ pipeline {
 
         stage('Check agent tools') {
             steps {
-                // Install the agreed scanner versions on the agent before the first full run.
+                // Scanners must already be installed on the agent; this stage checks their PATH.
                 sh '''
                     set -eu
                     for tool in git docker trufflehog gitleaks hadolint trivy semgrep checkov kube-linter; do
