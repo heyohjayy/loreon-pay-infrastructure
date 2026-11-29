@@ -1,0 +1,29 @@
+# Prepared for future use; production deployment and its security gate are not enabled.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: jenkins-application-deployments
+  namespace: production
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["ui", "catalog", "carts", "checkout", "orders"]
+    verbs: ["get", "patch", "list", "watch"]
+  # Rollback needs to find the previous ReplicaSet revision.
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: jenkins-application-deployments
+  namespace: production
+subjects:
+  - kind: Group
+    name: loreon-pay-jenkins-production
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: jenkins-application-deployments
+  apiGroup: rbac.authorization.k8s.io

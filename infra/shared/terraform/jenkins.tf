@@ -22,6 +22,28 @@ resource "aws_iam_role_policy_attachment" "jenkins_ssm" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
+# Let the agent obtain this cluster's endpoint and certificate for kubectl.
+data "aws_iam_policy_document" "jenkins_eks_describe" {
+  statement {
+    actions   = ["eks:DescribeCluster"]
+    resources = [aws_eks_cluster.main.arn]
+  }
+}
+
+resource "aws_iam_role_policy" "jenkins_eks_describe" {
+  name   = "${var.cluster_name}-jenkins-eks-describe"
+  role   = aws_iam_role.jenkins.id
+  policy = data.aws_iam_policy_document.jenkins_eks_describe.json
+}
+
+# Connect the Jenkins IAM role to the dev-only Kubernetes permissions.
+resource "aws_eks_access_entry" "jenkins_dev" {
+  cluster_name      = aws_eks_cluster.main.name
+  principal_arn     = aws_iam_role.jenkins.arn
+  kubernetes_groups = ["loreon-pay-jenkins-dev"]
+  type              = "STANDARD"
+}
+
 resource "aws_iam_instance_profile" "jenkins" {
   name = "${var.cluster_name}-jenkins-profile"
   role = aws_iam_role.jenkins.name
@@ -40,6 +62,16 @@ resource "aws_security_group" "jenkins" {
   }
 
   tags = { Name = "${var.cluster_name}-jenkins" }
+}
+
+# Allow the Jenkins host to reach the EKS private Kubernetes API over HTTPS.
+resource "aws_vpc_security_group_ingress_rule" "jenkins_to_eks_api" {
+  security_group_id            = aws_eks_cluster.main.vpc_config[0].cluster_security_group_id
+  referenced_security_group_id = aws_security_group.jenkins.id
+  description                  = "Jenkins to EKS private API"
+  ip_protocol                  = "tcp"
+  from_port                    = 443
+  to_port                      = 443
 }
 
 resource "aws_instance" "jenkins" {
