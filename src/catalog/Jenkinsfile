@@ -1,6 +1,6 @@
 // This job builds and publishes only catalog.
-// Configure its GitHub trigger and Included Regions in the Jenkins job's Git SCM settings.
-// Deployment is intentionally deferred until the release route and EKS access are configured.
+ // Configure its GitHub trigger and Included Regions in the Jenkins job's Git SCM settings.
+// After publication, this job deploys only its service to dev.
 pipeline {
     agent { label 'docker-builder' }
 
@@ -119,16 +119,15 @@ pipeline {
 
         stage('Check Kubernetes manifest') {
             steps {
-                // Render the production configuration and scan only this service and its relevant context.
+                // Render dev and scan only this service and its relevant context.
                 sh '''
                     set -eu
                     scan_dir="$(mktemp -d)"
                     trap 'rm -rf "$scan_dir"' EXIT
-                    kubectl kustomize infra/production/kubernetes/apps/workloads > "$scan_dir/workloads.yaml"
+                    kubectl kustomize infra/dev/kubernetes/apps/workloads > "$scan_dir/workloads.yaml"
                     /opt/checkov/bin/python infra/shared/kubernetes/apps/prepare_service_scan.py \
                         "$SERVICE" "$scan_dir/workloads.yaml" \
-                        infra/production/kubernetes/apps/catalog-secret-access.yaml \
-                        infra/production/kubernetes/apps/application-secret-access.yaml \
+                        infra/dev/kubernetes/apps/secret-access.yaml \
                         > "$scan_dir/service.yaml"
                     checkov -f "$scan_dir/service.yaml" --framework kubernetes --quiet
                     kube-linter lint "$scan_dir/service.yaml"
@@ -230,16 +229,100 @@ pipeline {
         }
 
         stage('Deploy and verify') {
-            // Enable only after this service's deployment, verification and rollback are implemented.
-            when { expression { false } }
             steps {
                 script {
-                    // An exception process is not configured; findings and missing scans remain blocked.
-                    if (env.TRIVY_SCAN_STATUS != 'CLEAR') {
-                        error('Production blocked: the Trivy scan has findings or did not complete. An approved exception process must be implemented before any exception is used.')
+                    if (!(env.TRIVY_SCAN_STATUS in ['CLEAR', 'FINDINGS'])) {
+                        error('Dev deployment blocked: the Trivy scan did not complete.')
                     }
                 }
-                error('Configure service-specific deployment, digest verification and rollback before enabling this stage.')
+                sh '''
+                    set +x
+                    set -eu
+                    umask 077
+                    deploy_dir="$(mktemp -d)"
+                    trap 'rm -rf "$deploy_dir"' EXIT
+
+                    # Read the digest published for this service and source commit.
+                    grep -Fx "commit=$SOURCE_SHA" release-images.txt >/dev/null
+                    image=$(awk -F= -v name="$SERVICE" '$1 == name {print $2}' release-images.txt)
+                    case "$image" in
+                        "$IMAGE_OWNER/loreon-pay-$SERVICE"@sha256:*) ;;
+                        *) echo "No recorded image digest for $SERVICE."; exit 1 ;;
+                    esac
+
+                    # Select only this Deployment from the rendered dev configuration.
+                    kubectl kustomize infra/dev/kubernetes/apps/workloads > "$deploy_dir/workloads.yaml"
+                    awk -v name="$SERVICE" '
+                        /^---[[:space:]]*$/ {
+                            if (deployment && service) {printf "%s", doc; count++}
+                            doc=""; deployment=0; service=0; next
+                        }
+                        {doc=doc $0 "\\n"}
+                        /^kind: Deployment[[:space:]]*$/ {deployment=1}
+                        $0 == "  name: " name {service=1}
+                        END {if (deployment && service) {printf "%s", doc; count++}; if (count != 1) exit 1}
+                    ' "$deploy_dir/workloads.yaml" > "$deploy_dir/deployment.yaml"
+
+                    # Prepare an isolated EKS connection using the Jenkins host role.
+                    export KUBECONFIG="$deploy_dir/kubeconfig"
+                    aws eks update-kubeconfig --region eu-west-1 --name loreon-pay \
+                        --kubeconfig "$KUBECONFIG"
+
+                    # Update the image and matching pod settings in one Kubernetes patch.
+                    uid=$(kubectl -n dev get "deployment/$SERVICE" -o jsonpath='{.metadata.uid}')
+                    before=$(kubectl -n dev get "deployment/$SERVICE" -o jsonpath='{.spec.template}')
+                    desired=$(kubectl set image --local -f "$deploy_dir/deployment.yaml" "$SERVICE=$image" \
+                        -o jsonpath='{.spec.template}')
+                    printf '[{"op":"test","path":"/metadata/uid","value":"%s"},{"op":"test","path":"/spec/template","value":%s},{"op":"replace","path":"/spec/template","value":%s}]\\n' \
+                        "$uid" "$before" "$desired" > "$deploy_dir/patch.json"
+                    kubectl -n dev patch "deployment/$SERVICE" --type=json \
+                        --dry-run=server --patch-file "$deploy_dir/patch.json"
+                    if ! after=$(kubectl -n dev patch "deployment/$SERVICE" --type=json \
+                        --patch-file "$deploy_dir/patch.json" -o jsonpath='{.spec.template}'); then
+                        echo "Could not confirm the update; inspect the Deployment before retrying."
+                        exit 1
+                    fi
+
+                    if kubectl -n dev rollout status "deployment/$SERVICE" --timeout=300s &&
+                       [ "$(kubectl -n dev get "deployment/$SERVICE" -o jsonpath='{.spec.template.spec.containers[0].image}')" = "$image" ] &&
+                       [ "$(kubectl -n dev get "deployment/$SERVICE" -o jsonpath='{.spec.template}')" = "$after" ]; then
+                        echo "dev/$SERVICE is ready with the recorded image."
+                    else
+                        echo "Deployment verification failed for dev/$SERVICE."
+                        current=$(kubectl -n dev get "deployment/$SERVICE" -o jsonpath='{.spec.template}') || {
+                            echo "Could not inspect the Deployment; check it before retrying."
+                            exit 1
+                        }
+                        current_uid=$(kubectl -n dev get "deployment/$SERVICE" -o jsonpath='{.metadata.uid}')
+                        if [ "$uid" = "$current_uid" ] && [ "$before" != "$after" ] && [ "$after" = "$current" ]; then
+                            kubectl -n dev rollout undo "deployment/$SERVICE" &&
+                                kubectl -n dev rollout status "deployment/$SERVICE" --timeout=300s || \
+                                echo "Rollback could not be verified; inspect the Deployment."
+                        else
+                            echo "No change to undo, or a separate change occurred; inspect the Deployment."
+                        fi
+                        exit 1
+                    fi
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            script {
+                def result = currentBuild.currentResult
+                def colors = [SUCCESS: 'good', UNSTABLE: 'warning', FAILURE: 'danger']
+                def color = colors[result] ?: 'danger'
+
+                def buildLink = env.BUILD_URL.replace(
+                    'http://localhost:8080/',
+                    'http://127.0.0.1:18085/'
+                )
+
+                slackSend channel: '#build-notifications', color: color,
+                    message: "${env.JOB_NAME} #${env.BUILD_NUMBER}: ${result} (${buildLink})",
+                    failOnError: false
             }
         }
     }
