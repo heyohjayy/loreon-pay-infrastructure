@@ -34,7 +34,7 @@ Follow one application change through the delivery pipeline:
        |
        v
 4. Jenkins build agent:
-       checkout → security checks → tests → build → image scan
+       checkout → security checks → tests → build → image scan → push to container registry (Docker Hub)
        |
        v
 5. Docker Hub: stores the image and returns its digest
@@ -178,6 +178,9 @@ The recorded UI build shows a yellow Trivy review and a completed deployment sta
 
 ## Webhook Relay setup
 
+<details>
+<summary>View Webhook Relay setup steps</summary>
+
 This is the project's step-by-step setup for forwarding signed GitHub push events to the private Jenkins controller. The Relay bucket has a public input; Jenkins subscribes to it using an outbound connection.
 
 1. **Install the plugin and create a Relay token.** In Jenkins, open **Manage Jenkins → Plugins → Available plugins**, install **Webhook Relay**, then sign in to [Webhook Relay](https://my.webhookrelay.com/). Under **Access Tokens**, create a standalone token for the bucket you will use, such as `loreon-pay-jenkins`. The demonstrated configuration used the **Member** role, **All APIs**, that bucket as its bucket subscription, and `!none` for tunnel subscriptions. Copy its API key and secret securely.
@@ -242,7 +245,12 @@ This is the project's step-by-step setup for forwarding signed GitHub push event
 > [!WARNING]
 > Keep the Relay API secret, webhook secret, and other credentials out of Git, screenshots, and shared messages. The Relay input URL and Jenkins access settings belong to your own environment.
 
+</details>
+
 ## Slack notification setup
+
+<details>
+<summary>View Slack notification setup steps</summary>
 
 The [Slack Notification plugin](https://plugins.jenkins.io/slack/) uses a Slack app's bot token to send Jenkins results to a channel. In this project, the setup is:
 
@@ -257,6 +265,8 @@ The [Slack Notification plugin](https://plugins.jenkins.io/slack/) uses a Slack 
 | [![Slack connection test in Jenkins](screenshots/113-jenkins-slack-test-connection.png)](screenshots/113-jenkins-slack-test-connection.png) | [![Application build notifications in Slack](screenshots/120-slack-dev-pipeline-notifications.png)](screenshots/120-slack-dev-pipeline-notifications.png) |
 
 The example messages show **UNSTABLE** results from the demonstration builds. The notification reports a result; it does not replace reviewing the Jenkins console and archived scan report.
+
+</details>
 
 ## UI Jenkinsfile walkthrough
 
