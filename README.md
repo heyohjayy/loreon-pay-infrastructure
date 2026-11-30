@@ -12,13 +12,13 @@ The data layer is designed to use Amazon RDS for MariaDB for the catalog and AWS
 
 | Application architecture | Infrastructure architecture |
 | --- | --- |
-| [![Application services and dependencies](docs/architecture.svg)](docs/architecture.svg) | _Delineo infrastructure diagram._ |
+| [![Application services and dependencies](docs/architecture.svg)](docs/architecture.svg) | _Delyneo infrastructure diagram._ |
 
 The application diagram shows the supplied local dependencies. In AWS, the catalog uses RDS for MariaDB and carts use managed DynamoDB.
 
 ## 2. Live View
 
-_Video thumbnail and Google Drive recording link._
+[![Watch the Loreon Pay end-to-end demonstration](docs/assets/loreon-pay-video-thumbnail.png)](https://drive.google.com/file/d/1ZoXSrOATSH4NFuTV_FlcUqYZo_CKNyuQ/view?usp=sharing)
 
 ## 3. Tools used
 
@@ -55,7 +55,9 @@ Prometheus collects metrics such as request rates, response times, errors and re
 
 | Document | What it covers |
 | --- | --- |
+| [STEP_GUIDE.md](STEP_GUIDE.md) | Step-by-step setup and verification using PowerShell; a [Bash version](STEP_GUIDE_BASH.md) is also available |
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Infrastructure layout, architecture diagrams, service connections, data storage and availability design |
+| [JENKINS_PIPELINE.md](docs/JENKINS_PIPELINE.md) | CI/CD flow, Jenkinsfile stages, security checks and deployment to development |
 | [DECISIONS.md](DECISIONS.md) | Architecture choices, alternatives, trade-offs and the implications of changing those decisions |
 | [RUNBOOK.md](RUNBOOK.md) | Deployment, release verification, rollback, diagnosis, recovery and teardown |
 | [HANDOVER.md](HANDOVER.md) | Estimated and actual costs, operating responsibilities, risks and priorities for the team's next phase |

@@ -82,7 +82,7 @@ Jenkins scans the relevant policy configuration as part of the manifest check, b
 | Component | Responsibility |
 | --- | --- |
 | GitHub repository | Stores the source, the five Jenkinsfiles, Dockerfiles, and Kubernetes configuration. |
-| [Webhook Relay](https://webhookrelay.com/) | Receives GitHub webhook events and forwards them to the private controller over the plugin's outbound connection. ([See how to set it up](#webhook-relay-setup).) |
+| [Webhook Relay](https://webhookrelay.com/) | Receives GitHub webhook events and forwards them to the private controller over the plugin's outbound connection. ([See how to set it up](../STEP_GUIDE.md#65-install-the-webhook-relay-plugin-and-create-the-jenkins-credentials).) |
 | Jenkins controller | Receives the webhook, evaluates job configuration, schedules builds, and stores build results and artifacts. |
 | Jenkins build agent | Runs the checkout, scanners, tests, Docker commands, and Kubernetes deployment. The jobs request the `docker-builder` label. |
 | Docker Hub | Stores the five application images and their commit-SHA tags and digests. |
