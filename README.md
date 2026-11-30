@@ -55,7 +55,7 @@ Prometheus collects metrics such as request rates, response times, errors and re
 
 | Document | What it covers |
 | --- | --- |
-| [STEP_GUIDE.md](STEP_GUIDE.md) | Step-by-step setup and verification using PowerShell; a [Bash version](STEP_GUIDE_BASH.md) is also available |
+| [STEP_GUIDE.md](STEP_GUIDE.md) | Step-by-step setup and verification using PowerShell; a [Bash version](docs/step-guides/STEP_GUIDE_BASH.md) is also available |
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Infrastructure layout, architecture diagrams, service connections, data storage and availability design |
 | [JENKINS_PIPELINE.md](docs/JENKINS_PIPELINE.md) | CI/CD flow, Jenkinsfile stages, security checks and deployment to development |
 | [DECISIONS.md](DECISIONS.md) | Architecture choices, alternatives, trade-offs and the implications of changing those decisions |

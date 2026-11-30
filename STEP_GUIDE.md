@@ -1,6 +1,6 @@
 # Solution A: Step-by-step guide
 
-> **Using Bash on Linux?** The commands in this main guide use Windows PowerShell on your computer. Follow the [Bash version of the step guide](STEP_GUIDE_BASH.md) for equivalent Linux commands. Commands run on the Jenkins host use Bash in both guides.
+> **Using Bash on Linux?** The commands in this main guide use Windows PowerShell on your computer. Follow the [Bash version of the step guide](docs/step-guides/STEP_GUIDE_BASH.md) for equivalent Linux commands. Commands run on the Jenkins host use Bash in both guides.
 
 This guide explains how I built the Loreon Pay infrastructure and delivery pipeline for the single EKS cluster solution. It includes the commands, configuration files, and checks used at each stage, so you can follow along and build the solution in your own AWS account.
 

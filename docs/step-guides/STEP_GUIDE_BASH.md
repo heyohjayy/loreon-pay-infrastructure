@@ -1,6 +1,6 @@
 # Solution A: Step-by-step guide (Bash)
 
-> **Using Windows PowerShell?** Follow the [main PowerShell step guide](STEP_GUIDE.md). This version uses Bash for commands on your computer and on the Jenkins host. Screenshots show the original Windows walkthrough, so command syntax in the images can differ.
+> **Using Windows PowerShell?** Follow the [main PowerShell step guide](../../STEP_GUIDE.md). This version uses Bash for commands on your computer and on the Jenkins host. Screenshots show the original Windows walkthrough, so command syntax in the images can differ.
 
 This guide explains how we built the Loreon Pay infrastructure and delivery pipeline for the single EKS cluster solution. It includes the commands, configuration files, and checks used at each stage, so you can follow along and build the solution in your own AWS account.
 
@@ -137,7 +137,7 @@ For the staged build, use a fresh clone and check out commit `8a11f67`. It conta
    terraform apply "foundation.tfplan"
    ```
 
-   ![Terraform apply completed for the EKS foundation](docs/screenshots/01-eks-applied.png)
+   ![Terraform apply completed for the EKS foundation](../screenshots/01-eks-applied.png)
 
 5. Check the cluster and node groups:
 
@@ -150,7 +150,7 @@ For the staged build, use a fresh clone and check out commit `8a11f67`. It conta
 
    | EKS cluster | Node groups |
    | :---: | :---: |
-   | [![The EKS cluster and its node groups](docs/screenshots/02-eks-cluster-active-node-groups.png)](docs/screenshots/02-eks-cluster-active-node-groups.png) | [![The three active EKS node groups](docs/screenshots/04-eks-node-groups-active.png)](docs/screenshots/04-eks-node-groups-active.png) |
+   | [![The EKS cluster and its node groups](../screenshots/02-eks-cluster-active-node-groups.png)](../screenshots/02-eks-cluster-active-node-groups.png) | [![The three active EKS node groups](../screenshots/04-eks-node-groups-active.png)](../screenshots/04-eks-node-groups-active.png) |
 
 6. Configure `kubectl` and verify the workers:
 
@@ -162,7 +162,7 @@ For the staged build, use a fresh clone and check out commit `8a11f67`. It conta
 
    Use a `kubectl` version compatible with the cluster. Confirm that all three workers are `Ready` and distributed across the three AZs.
 
-   ![Three Ready EKS workers across availability zones](docs/screenshots/03-eks-workers-ready.png)
+   ![Three Ready EKS workers across availability zones](../screenshots/03-eks-workers-ready.png)
 
    > [!TIP]
    > If `kubectl` times out while connecting to the EKS API, your public IP may have changed. This can happen after switching networks or reconnecting your router. Check the current IP against the cluster's allowed addresses before changing the configuration:
@@ -232,7 +232,7 @@ The original build captured the Terraform apply, EKS cluster and node groups, an
 
    Confirm both statuses are `ACTIVE`. The index can take longer than the table to become active.
 
-   ![DynamoDB cart table and customer index active](docs/screenshots/07-dynamodb-cart-table-active.png)
+   ![DynamoDB cart table and customer index active](../screenshots/07-dynamodb-cart-table-active.png)
 
 ### 1.5 Provision the Jenkins host
 
@@ -262,7 +262,7 @@ The original build captured the Terraform apply, EKS cluster and node groups, an
 
    Confirm the instance is running, has no public IP, and is `Online` in Systems Manager.
 
-   ![Jenkins EC2 host running and online in Systems Manager](docs/screenshots/05-jenkins-ec2-host-online.png)
+   ![Jenkins EC2 host running and online in Systems Manager](../screenshots/05-jenkins-ec2-host-online.png)
 
 > [!IMPORTANT]
 > Steps 1.3–1.5 use historical commits with Terraform at `infra/terraform`. The following steps use the current `single-EKS-cluster` branch and `infra/shared/terraform`. Before continuing, preserve the existing Terraform state and its backup, switch to the current branch, and carry the same state to the new Terraform directory without overwriting any existing state. Confirm the expected resources with `terraform state list` from the new directory. Multiple workspaces or a different backend require a separately reviewed state transition. Saved plans from the old configuration must be regenerated, and every new plan must be reviewed.
@@ -299,7 +299,7 @@ The original build captured the Terraform apply, EKS cluster and node groups, an
 
 2. Confirm `loreon-gp3-database` is the default and uses `Retain`, and `loreon-gp3-test` uses `Delete`. Both use `WaitForFirstConsumer`. Claims without a specified storage class use the database class by default, so their volumes also require manual cleanup after the claims are deleted.
 
-3. Test the configuration in [storage-class.yaml](infra/shared/kubernetes/platform/storage-class.yaml) with the [sample test manifest](infra/tests/k8s/storage-test.yaml). It creates a temporary PVC and pod in `dev` using a 1 GiB claim with the `loreon-gp3-test` StorageClass. Wait for the pod, check that the claim is bound, and write and read a file on the mounted volume:
+3. Test the configuration in [storage-class.yaml](../../infra/shared/kubernetes/platform/storage-class.yaml) with the [sample test manifest](../../infra/tests/k8s/storage-test.yaml). It creates a temporary PVC and pod in `dev` using a 1 GiB claim with the `loreon-gp3-test` StorageClass. Wait for the pod, check that the claim is bound, and write and read a file on the mounted volume:
 
    ```bash
    kubectl apply -f infra/tests/k8s/storage-test.yaml
@@ -347,7 +347,7 @@ The original build captured the Terraform apply, EKS cluster and node groups, an
 
    Confirm an agent pod is running on each worker. Association and agent status alone do not test a workload's access to AWS.
 
-3. Copy the [temporary IAM role and association example](infra/tests/terraform/pod-identity-test.tf.example) into the Terraform root, then plan and apply it. The example has no AWS service permissions attached.
+3. Copy the [temporary IAM role and association example](../../infra/tests/terraform/pod-identity-test.tf.example) into the Terraform root, then plan and apply it. The example has no AWS service permissions attached.
 
    ```bash
    cd "<repository-path>/infra/shared/terraform"
@@ -361,7 +361,7 @@ The original build captured the Terraform apply, EKS cluster and node groups, an
    terraform apply "identity-test.tfplan"
    ```
 
-4. From the repository root, create the temporary service account and pod using the [identity test manifest](infra/tests/k8s/identity-test.yaml):
+4. From the repository root, create the temporary service account and pod using the [identity test manifest](../../infra/tests/k8s/identity-test.yaml):
 
    ```bash
    cd "<repository-path>"
@@ -410,7 +410,7 @@ The original build captured the Terraform apply, EKS cluster and node groups, an
 
 This test uses a dummy value to check that a pod can mount a Secrets Manager secret using EKS Pod Identity. The IAM policy grants access to the test secret only.
 
-1. From the Terraform directory, copy the [test Terraform example](infra/tests/terraform/secrets-test.tf.example) into the root configuration. Review the plan before applying it:
+1. From the Terraform directory, copy the [test Terraform example](../../infra/tests/terraform/secrets-test.tf.example) into the root configuration. Review the plan before applying it:
 
    ```bash
    cd "<repository-path>/infra/shared/terraform"
@@ -431,7 +431,7 @@ This test uses a dummy value to check that a pod can mount a Secrets Manager sec
    aws secretsmanager put-secret-value --secret-id "loreon-pay/dev/secrets-test" --secret-string "non-sensitive-test-value" --region eu-west-1 --profile loreon-pay
    ```
 
-3. From the repository root, apply the [test manifest](infra/tests/k8s/secrets-test.yaml) and check its result:
+3. From the repository root, apply the [test manifest](../../infra/tests/k8s/secrets-test.yaml) and check its result:
 
    ```bash
    cd "<repository-path>"
@@ -442,7 +442,7 @@ This test uses a dummy value to check that a pod can mount a Secrets Manager sec
 
    The expected output is `SECRET_MOUNT_OK`.
 
-   ![Successful Secrets Manager mount test](docs/screenshots/10-secrets-manager-pod-mount.png)
+   ![Successful Secrets Manager mount test](../screenshots/10-secrets-manager-pod-mount.png)
 
 4. Remove the test pod and service account, then remove the test Terraform configuration. Review the cleanup plan before applying it:
 
@@ -464,7 +464,7 @@ This test uses a dummy value to check that a pod can mount a Secrets Manager sec
 
 ### 1.11 Test network-policy enforcement
 
-Manage the VPC CNI configuration with [network-policy.tf](infra/shared/terraform/network-policy.tf). From the Terraform directory, review and apply the plan, then check the add-on and worker rollout:
+Manage the VPC CNI configuration with [network-policy.tf](../../infra/shared/terraform/network-policy.tf). From the Terraform directory, review and apply the plan, then check the add-on and worker rollout:
 
 ```bash
 cd "<repository-path>/infra/shared/terraform"
@@ -484,7 +484,7 @@ Confirm that the add-on is `ACTIVE`, has no health issues, and its configuration
 
 From the repository root, run the following test to check that a policy blocks traffic to a selected server pod.
 
-1. Create the test client and server using the [test workloads](infra/tests/k8s/network-policy-test.yaml):
+1. Create the test client and server using the [test workloads](../../infra/tests/k8s/network-policy-test.yaml):
 
    ```bash
    cd "<repository-path>"
@@ -496,7 +496,7 @@ From the repository root, run the following test to check that a policy blocks t
 
    Confirm the request returns the NGINX welcome page.
 
-2. Apply the [deny policy](infra/tests/k8s/network-policy-deny.yaml), wait for it to take effect, and retry the request:
+2. Apply the [deny policy](../../infra/tests/k8s/network-policy-deny.yaml), wait for it to take effect, and retry the request:
 
    ```bash
    kubectl apply -f infra/tests/k8s/network-policy-deny.yaml
@@ -512,7 +512,7 @@ From the repository root, run the following test to check that a policy blocks t
    kubectl exec -n dev deployment/netpol-client -- wget -q -O- -T 5 http://netpol-server
    ```
 
-   ![Network policy blocks and restores traffic](docs/screenshots/11-network-policy-enforcement.png)
+   ![Network policy blocks and restores traffic](../screenshots/11-network-policy-enforcement.png)
 
 4. Remove the test workloads:
 
@@ -570,9 +570,9 @@ The controller manages AWS load balancers for Kubernetes Ingress resources. Terr
 
    Confirm the deployment rolls out and both controller pods are `Running` and `Ready` on different worker nodes. The manifest requests two replicas and uses preferred pod anti-affinity to encourage separate nodes.
 
-   ![Cert-manager and load balancer controller setup](docs/screenshots/12-load-balancer-controller-setup.png)
-   ![Initial load balancer controller rollout and ready pod](docs/screenshots/12b-load-balancer-controller-ready.png)
-   ![Two load balancer controller replicas on separate nodes](docs/screenshots/13-load-balancer-controller-replicas.png)
+   ![Cert-manager and load balancer controller setup](../screenshots/12-load-balancer-controller-setup.png)
+   ![Initial load balancer controller rollout and ready pod](../screenshots/12b-load-balancer-controller-ready.png)
+   ![Two load balancer controller replicas on separate nodes](../screenshots/13-load-balancer-controller-replicas.png)
 
 ### 2.2 Install Karpenter
 
@@ -600,9 +600,9 @@ The controller manages AWS load balancers for Kubernetes Ingress resources. Terr
 
    Confirm that both controller replicas are Ready.
 
-   ![Karpenter controller replicas ready](docs/screenshots/14-karpenter-controller-ready.png)
+   ![Karpenter controller replicas ready](../screenshots/14-karpenter-controller-ready.png)
 
-3. Configure the [NodePool and EC2NodeClass](infra/shared/kubernetes/platform/controllers/karpenter-nodepool.yaml). From the Terraform directory, resolve the EKS-optimized AMI and cluster security group and substitute them in a temporary manifest:
+3. Configure the [NodePool and EC2NodeClass](../../infra/shared/kubernetes/platform/controllers/karpenter-nodepool.yaml). From the Terraform directory, resolve the EKS-optimized AMI and cluster security group and substitute them in a temporary manifest:
 
    ```bash
    ami_id="$(aws ssm get-parameter --name "/aws/service/eks/optimized-ami/1.35/amazon-linux-2023/x86_64/standard/recommended/image_id" --region eu-west-1 --profile loreon-pay --query "Parameter.Value" --output text)" &&
@@ -617,7 +617,7 @@ The controller manages AWS load balancers for Kubernetes Ingress resources. Terr
    rm -- "$nodepool_file"
    ```
 
-4. From the repository root, run the [scale-out test](infra/tests/k8s/karpenter-scale-test.yaml). This launches a billable EC2 instance:
+4. From the repository root, run the [scale-out test](../../infra/tests/k8s/karpenter-scale-test.yaml). This launches a billable EC2 instance:
 
    ```bash
    cd "<repository-path>"
@@ -646,7 +646,7 @@ The controller manages AWS load balancers for Kubernetes Ingress resources. Terr
 
 ### 2.3 Install Metrics Server
 
-Metrics Server supplies current CPU and memory readings for Kubernetes nodes and pods. Horizontal Pod Autoscalers use these readings when scaling application replicas. [The Terraform configuration](infra/shared/terraform/metrics-server.tf) installs it as an EKS community add-on.
+Metrics Server supplies current CPU and memory readings for Kubernetes nodes and pods. Horizontal Pod Autoscalers use these readings when scaling application replicas. [The Terraform configuration](../../infra/shared/terraform/metrics-server.tf) installs it as an EKS community add-on.
 
 1. From the Terraform directory, sign in and preserve the cluster's current API allowlist so the plan changes only Metrics Server:
 
@@ -693,7 +693,7 @@ Metrics Server supplies current CPU and memory readings for Kubernetes nodes and
 
 ### 3.1 Create separate non-production cart tables
 
-The [non-production DynamoDB configuration](infra/shared/terraform/dynamodb-nonproduction.tf) creates separate tables and access roles for `dev` and `staging-qa`. The [production table](infra/shared/terraform/dynamodb.tf) remains separate. Each `carts` service account receives access only to its environment's table.
+The [non-production DynamoDB configuration](../../infra/shared/terraform/dynamodb-nonproduction.tf) creates separate tables and access roles for `dev` and `staging-qa`. The [production table](../../infra/shared/terraform/dynamodb.tf) remains separate. Each `carts` service account receives access only to its environment's table.
 
 1. From the Terraform directory, sign in and retain the current EKS API allowlist in the plan:
 
@@ -736,11 +736,11 @@ The [non-production DynamoDB configuration](infra/shared/terraform/dynamodb-nonp
 
    Confirm both tables and indexes are `ACTIVE`, and `carts` has associations in `dev`, `staging-qa`, and `production`.
 
-   ![Non-production cart tables and environment-specific associations](docs/screenshots/15-nonproduction-cart-tables.png)
+   ![Non-production cart tables and environment-specific associations](../screenshots/15-nonproduction-cart-tables.png)
 
 ### 3.2 Provision the development catalog database
 
-The [catalog RDS configuration](infra/shared/terraform/catalog-rds.tf) provisions a private Amazon RDS for MariaDB instance for `dev`. It creates the `catalogdb` database, encrypts its storage, and requires encrypted connections. RDS generates and manages the administrator password in a Secrets Manager secret. The catalog application's separate credentials are configured after the database is available.
+The [catalog RDS configuration](../../infra/shared/terraform/catalog-rds.tf) provisions a private Amazon RDS for MariaDB instance for `dev`. It creates the `catalogdb` database, encrypts its storage, and requires encrypted connections. RDS generates and manages the administrator password in a Secrets Manager secret. The catalog application's separate credentials are configured after the database is available.
 
 This development instance uses a single Availability Zone and 20 GiB of `gp3` storage. Its Terraform settings delete the disposable dev database and automated backups without a final snapshot during teardown. Production availability and data-retention settings must be configured separately.
 
@@ -777,7 +777,7 @@ This development instance uses a single Availability Zone and 20 GiB of `gp3` st
    terraform plan "-out=catalog-rds.tfplan"
    ```
 
-   Review the plan for the dev RDS instance, subnet group, security group, and parameter group. On a fresh build, it may also create the application Secrets Manager entry defined in [catalog-secrets.tf](infra/shared/terraform/catalog-secrets.tf). Investigate unrelated changes before applying.
+   Review the plan for the dev RDS instance, subnet group, security group, and parameter group. On a fresh build, it may also create the application Secrets Manager entry defined in [catalog-secrets.tf](../../infra/shared/terraform/catalog-secrets.tf). Investigate unrelated changes before applying.
 
 3. Apply the reviewed plan and verify the instance:
 
@@ -792,11 +792,11 @@ This development instance uses a single Availability Zone and 20 GiB of `gp3` st
 
    Confirm the instance is `available`, is not public, and has storage encryption enabled. The endpoint will be used by the catalog service and its connection test.
 
-   ![Development catalog RDS instance available and encrypted](docs/screenshots/16-rds-catalog-available.png)
+   ![Development catalog RDS instance available and encrypted](../screenshots/16-rds-catalog-available.png)
 
 ### 3.3 Prepare a catalog database client
 
-The development RDS instance is private, so use the [temporary MariaDB client pod](infra/tests/k8s/catalog-rds-client.yaml) inside the cluster to configure and test the catalog connection. The pod starts without database credentials; the test script uses temporary credential files and removes them afterward. Download the [AWS RDS certificate bundle](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.SSL.html) for Ireland so the client can verify the database server's identity.
+The development RDS instance is private, so use the [temporary MariaDB client pod](../../infra/tests/k8s/catalog-rds-client.yaml) inside the cluster to configure and test the catalog connection. The pod starts without database credentials; the test script uses temporary credential files and removes them afterward. Download the [AWS RDS certificate bundle](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.SSL.html) for Ireland so the client can verify the database server's identity.
 
 ```bash
 cd "<repository-path>" &&
@@ -813,7 +813,7 @@ The wait returns as soon as the pod is ready, up to 60 seconds. Keep the pod ava
 
 ### 3.4 Configure and test the catalog database login
 
-The [catalog RDS test script](infra/tests/k8s/catalog-rds-test.py) uses the RDS-managed administrator credentials to configure `catalog_user`, the login used by the catalog service, and grants it access to `catalogdb`. It then connects as the application login over TLS, writes and reads a temporary row, and verifies the result. After the test passes, it creates or updates the value of the dev catalog secret if needed. The temporary table is removed when the connection closes.
+The [catalog RDS test script](../../infra/tests/k8s/catalog-rds-test.py) uses the RDS-managed administrator credentials to configure `catalog_user`, the login used by the catalog service, and grants it access to `catalogdb`. It then connects as the application login over TLS, writes and reads a temporary row, and verifies the result. After the test passes, it creates or updates the value of the dev catalog secret if needed. The temporary table is removed when the connection closes.
 
 1. From the repository root, run the script with the client pod and RDS certificate prepared in the previous step:
 
@@ -841,7 +841,7 @@ This test verifies the dev database login and read/write access. The catalog app
 
 ### 3.5 Deploy and test PostgreSQL for orders in dev
 
-The orders service uses PostgreSQL. The [Terraform configuration](infra/shared/terraform/orders-postgres.tf) defines separate Secrets Manager entries for its administrator and application passwords, plus the Pod Identity permissions needed by the database pod. The [Kubernetes manifest](infra/dev/kubernetes/data/orders-db.yaml) runs one development PostgreSQL replica with a retained EBS volume.
+The orders service uses PostgreSQL. The [Terraform configuration](../../infra/shared/terraform/orders-postgres.tf) defines separate Secrets Manager entries for its administrator and application passwords, plus the Pod Identity permissions needed by the database pod. The [Kubernetes manifest](../../infra/dev/kubernetes/data/orders-db.yaml) runs one development PostgreSQL replica with a retained EBS volume.
 
 1. From the Terraform directory, preserve the current EKS API allowlist and plan the AWS resources:
 
@@ -861,7 +861,7 @@ The orders service uses PostgreSQL. The [Terraform configuration](infra/shared/t
    terraform apply "orders-postgres.tfplan"
    ```
 
-2. From the repository root, check for an existing database and initialize missing secret values. The [Python initializer](infra/dev/kubernetes/data/initialize-orders-secrets.py) keeps existing current passwords and does not print them:
+2. From the repository root, check for an existing database and initialize missing secret values. The [Python initializer](../../infra/dev/kubernetes/data/initialize-orders-secrets.py) keeps existing current passwords and does not print them:
 
    ```bash
    cd "<repository-path>" &&
@@ -888,7 +888,7 @@ The orders service uses PostgreSQL. The [Terraform configuration](infra/shared/t
 
    Confirm `orders-db` and `orders-db-0` are `1/1`, the pod is `Running`, and `data-orders-db-0` is `Bound`. The claim can take time to provision in the pod's Availability Zone.
 
-   ![PostgreSQL pod ready, claim bound, and original database test output](docs/screenshots/17-postgresql-ready-and-test.png)
+   ![PostgreSQL pod ready, claim bound, and original database test output](../screenshots/17-postgresql-ready-and-test.png)
 
    The image records the original test run, including a shell-wrapper message; the SQL returned the expected value. The command below uses an updated wrapper.
 
@@ -911,7 +911,7 @@ The orders service uses PostgreSQL. The [Terraform configuration](infra/shared/t
 
 ### 3.6 Deploy and test Redis for checkout in dev
 
-The checkout service uses Redis to store checkout state. The [Terraform configuration](infra/shared/terraform/checkout-redis.tf) defines a Secrets Manager entry and Pod Identity permissions for the Redis pod. The [Kubernetes manifest](infra/dev/kubernetes/data/checkout-redis.yaml) runs one password-protected development Redis replica with a retained EBS volume.
+The checkout service uses Redis to store checkout state. The [Terraform configuration](../../infra/shared/terraform/checkout-redis.tf) defines a Secrets Manager entry and Pod Identity permissions for the Redis pod. The [Kubernetes manifest](../../infra/dev/kubernetes/data/checkout-redis.yaml) runs one password-protected development Redis replica with a retained EBS volume.
 
 1. From the Terraform directory, preserve the current EKS API allowlist and review the AWS resources:
 
@@ -950,7 +950,7 @@ The checkout service uses Redis to store checkout state. The [Terraform configur
    fi
    ```
 
-3. Validate the manifest and initialize the password. The [Python initializer](infra/dev/kubernetes/data/initialize-checkout-redis-secret.py) keeps an existing current password and does not print it:
+3. Validate the manifest and initialize the password. The [Python initializer](../../infra/dev/kubernetes/data/initialize-checkout-redis-secret.py) keeps an existing current password and does not print it:
 
    ```bash
    kubectl apply --dry-run=server -f infra/dev/kubernetes/data/checkout-redis.yaml --request-timeout=15s &&
@@ -982,13 +982,13 @@ The checkout service uses Redis to store checkout state. The [Terraform configur
 
    Expected output: `REDIS_TEST_OK`.
 
-   ![Successful Redis write, read and delete test](docs/screenshots/18-redis-functional-test.png)
+   ![Successful Redis write, read and delete test](../screenshots/18-redis-functional-test.png)
 
 This verifies the dev Redis service and password, not the checkout application's connection, failover, or recovery after a restart. Before connecting checkout, prevent its topology endpoint from displaying credentials in the Redis URL. The single development replica does not provide cross-AZ failover; production availability and encrypted connections need their own configuration and verification.
 
 ### 3.7 Deploy RabbitMQ for orders in dev
 
-The orders service uses RabbitMQ for messaging. The [RabbitMQ manifest](infra/dev/kubernetes/data/orders-rabbitmq.yaml) defines three brokers, each with a 5 GiB EBS claim, and places the brokers in different availability zones. It retains the supplied RabbitMQ 3 image for this development setup. The image is outside community support; the supplied orders queue must be updated for the intended quorum-queue design during application delivery.
+The orders service uses RabbitMQ for messaging. The [RabbitMQ manifest](../../infra/dev/kubernetes/data/orders-rabbitmq.yaml) defines three brokers, each with a 5 GiB EBS claim, and places the brokers in different availability zones. It retains the supplied RabbitMQ 3 image for this development setup. The image is outside community support; the supplied orders queue must be updated for the intended quorum-queue design during application delivery.
 
 1. Install the RabbitMQ Cluster Operator. Cert-manager was installed in an earlier step. The operator manages the broker resources; this command does not create the brokers:
 
@@ -1033,7 +1033,7 @@ The orders service uses RabbitMQ for messaging. The [RabbitMQ manifest](infra/de
    terraform apply "orders-rabbitmq.tfplan"
    ```
 
-3. Validate the broker manifest and initialize its administrator credentials. The [Python initializer](infra/dev/kubernetes/data/initialize-rabbitmq-admin-secret.py) stores the password in Secrets Manager and creates the Kubernetes Secret consumed by the operator without printing the password:
+3. Validate the broker manifest and initialize its administrator credentials. The [Python initializer](../../infra/dev/kubernetes/data/initialize-rabbitmq-admin-secret.py) stores the password in Secrets Manager and creates the Kubernetes Secret consumed by the operator without printing the password:
 
    ```bash
    cd "<repository-path>" &&
@@ -1058,9 +1058,9 @@ The orders service uses RabbitMQ for messaging. The [RabbitMQ manifest](infra/de
 
    Confirm `ALLREPLICASREADY` and `RECONCILESUCCESS` are `True`, all three pods are `1/1 Running`, and each broker is on a worker in a different availability zone. Confirm the three RabbitMQ claims are `Bound`.
 
-   ![RabbitMQ brokers running across three workers](docs/screenshots/19-rabbitmq-brokers-ready.png)
+   ![RabbitMQ brokers running across three workers](../screenshots/19-rabbitmq-brokers-ready.png)
 
-5. Run one functional test in dev. The [test manifest](infra/tests/k8s/rabbitmq-quorum-test.yaml) starts a temporary pod that creates a quorum queue, checks its three online members, publishes and reads one message, then deletes the queue. The test uses the RabbitMQ management API and does not print the credentials.
+5. Run one functional test in dev. The [test manifest](../../infra/tests/k8s/rabbitmq-quorum-test.yaml) starts a temporary pod that creates a quorum queue, checks its three online members, publishes and reads one message, then deletes the queue. The test uses the RabbitMQ management API and does not print the credentials.
 
    ```bash
    kubectl apply --dry-run=server -f infra/tests/k8s/rabbitmq-quorum-test.yaml &&
@@ -1076,7 +1076,7 @@ The orders service uses RabbitMQ for messaging. The [RabbitMQ manifest](infra/de
 
    Expected output: `RABBITMQ_TEST_OK`.
 
-   ![Successful RabbitMQ quorum queue and message test](docs/screenshots/20-rabbitmq-quorum-test.png)
+   ![Successful RabbitMQ quorum queue and message test](../screenshots/20-rabbitmq-quorum-test.png)
 
    If the test fails, inspect its logs before cleanup. After a successful test, remove the temporary pod:
 
@@ -1095,10 +1095,10 @@ The orders service uses RabbitMQ for messaging. The [RabbitMQ manifest](infra/de
 
 Review the Dockerfiles, configuration, health endpoints, and data connections for `ui`, `catalog`, `carts`, `checkout`, and `orders`. Use the archived original charts as a reference for ports and health checks where available. These checks used the reviewed changes that were subsequently committed as `1bcff60` on the `single-EKS-cluster` branch.
 
-- Catalog supports a mounted password and a CA bundle so it can verify the RDS certificate and hostname. See the [catalog README](src/catalog/README.md).
-- Checkout reads a mounted Redis password and displays only the host and port on its topology page. See the [checkout README](src/checkout/README.md).
-- Orders declares a durable quorum queue with a requested initial size of three. See the [orders README](src/orders/README.md).
-- The [application credential configuration](infra/shared/kubernetes/apps/README.md) defines dev service accounts, secret mounts, and the RabbitMQ application-account setup. The application Deployments and their connections are configured in a later step.
+- Catalog supports a mounted password and a CA bundle so it can verify the RDS certificate and hostname. See the [catalog README](../../src/catalog/README.md).
+- Checkout reads a mounted Redis password and displays only the host and port on its topology page. See the [checkout README](../../src/checkout/README.md).
+- Orders declares a durable quorum queue with a requested initial size of three. See the [orders README](../../src/orders/README.md).
+- The [application credential configuration](../../infra/shared/kubernetes/apps/README.md) defines dev service accounts, secret mounts, and the RabbitMQ application-account setup. The application Deployments and their connections are configured in a later step.
 
 1. Review the Terraform plan for application secret access. Replace `<account-id>` with your 12-digit AWS account ID. The EKS access list is read from the existing cluster so the plan uses its current allowed addresses:
 
@@ -1162,7 +1162,7 @@ Review the Dockerfiles, configuration, health endpoints, and data connections fo
      loreon-orders-unit-check:local
    ```
 
-   ![Orders queue test and removal of the three temporary images](docs/screenshots/21-orders-test-and-image-cleanup.png)
+   ![Orders queue test and removal of the three temporary images](../screenshots/21-orders-test-and-image-cleanup.png)
 
 These checks test application configuration with sample values. They do not prove the applications can reach the live data services; those connections and the application journey are checked during the dev deployment.
 
@@ -1214,7 +1214,7 @@ Build the five images for the EKS nodes' `linux/amd64` platform. Use a clean com
 
 Each inspection should show a local image ID and `Platform: linux/amd64`. Stop if a build or inspection fails. The five images are now available locally, as shown in the screenshot below. Local image IDs are not Docker Hub registry digests; the registry digests are recorded after publishing.
 
-![Five application images built locally in Docker Desktop](docs/screenshots/22-application-images-built.png)
+![Five application images built locally in Docker Desktop](../screenshots/22-application-images-built.png)
 
 7. Sign in to your Docker Hub account and create a public repository for each service using the names `loreon-pay-ui`, `loreon-pay-catalog`, `loreon-pay-carts`, `loreon-pay-checkout`, and `loreon-pay-orders`. If a repository already exists, check its visibility before using it.
 
@@ -1254,7 +1254,7 @@ Each inspection should show a local image ID and `Platform: linux/amd64`. Stop i
 
     Stop if any command fails.
 
-    ![Carts, checkout, and orders images pushed to Docker Hub](docs/screenshots/23-application-images-pushed.png)
+    ![Carts, checkout, and orders images pushed to Docker Hub](../screenshots/23-application-images-pushed.png)
 
 11. Record the `digest: sha256:...` value returned by each push. These Docker Hub digests identify the exact images to reuse when deploying and promoting this release. The image tag for each repository is the full commit SHA above. The following table records the demonstration’s image digests as examples. Use the digest returned by each of your own pushes when configuring your deployment; a rebuilt image can have a different digest.
 
@@ -1268,11 +1268,11 @@ Each inspection should show a local image ID and `Platform: linux/amd64`. Stop i
 
     The recorded demonstration shows all five image repositories as public and containing images:
 
-    ![The five public Loreon Pay image repositories on Docker Hub](docs/screenshots/24-docker-hub-repositories.png)
+    ![The five public Loreon Pay image repositories on Docker Hub](../screenshots/24-docker-hub-repositories.png)
 
 ### 4.3 Prepare and validate the Kubernetes configuration
 
-The [application configuration](infra/shared/kubernetes/apps/README.md) describes the shared Deployments and Services, the dev settings, secret mounts, and network policies. The dev overlay selects the five published image digests. It starts one replica per service and uses rolling updates.
+The [application configuration](../../infra/shared/kubernetes/apps/README.md) describes the shared Deployments and Services, the dev settings, secret mounts, and network policies. The dev overlay selects the five published image digests. It starts one replica per service and uses rolling updates.
 
 In the [dev workload overlay](https://github.com/heyohjayy/loreon-pay-infrastructure/blob/single-EKS-cluster/infra/dev/kubernetes/apps/workloads/kustomization.yaml), update `newName` for each of the five services to use your Docker Hub username and update `digest` to the value returned by your own push. For example, the UI entry has this shape:
 
@@ -1326,7 +1326,7 @@ kubectl create configmap catalog-rds-config -n dev \
 rm /tmp/loreon-dev-rds-ca.pem
 ```
 
-Apply the dev workload overlay using the image digests prepared above. The overlay also includes the [dev network policies](infra/dev/kubernetes/apps/workloads/network-policies.yaml), including `ui-ingress`, which allows reachable sources to connect to the UI on TCP port 8080:
+Apply the dev workload overlay using the image digests prepared above. The overlay also includes the [dev network policies](../../infra/dev/kubernetes/apps/workloads/network-policies.yaml), including `ui-ingress`, which allows reachable sources to connect to the UI on TCP port 8080:
 
 ```bash
 kubectl apply -k infra/dev/kubernetes/apps/workloads
@@ -1356,7 +1356,7 @@ In the application footer, select **Tools → Infrastructure** to open the topol
 
 In this dev run, all four services were labeled `HEALTHY`. The labels indicate that the UI received each service's topology response; they do not by themselves verify every database operation or RabbitMQ message delivery.
 
-![Development application topology and configured data-service connections](docs/screenshots/25-application-service-topology.png)
+![Development application topology and configured data-service connections](../screenshots/25-application-service-topology.png)
 
 #### Test the merchant journey
 
@@ -1364,9 +1364,9 @@ Browse the payment products, add one to the activation basket, and select **Requ
 
 | Home page (UI) | Activation basket (carts) | Business details (checkout) |
 | :---: | :---: | :---: |
-| [![Home page](docs/screenshots/25a-merchant-home.png)](docs/screenshots/25a-merchant-home.png) | [![Pending activation basket](docs/screenshots/25b-merchant-activation-basket.png)](docs/screenshots/25b-merchant-activation-basket.png) | [![Fictional business details](docs/screenshots/25c-merchant-business-details.png)](docs/screenshots/25c-merchant-business-details.png) |
+| [![Home page](../screenshots/25a-merchant-home.png)](../screenshots/25a-merchant-home.png) | [![Pending activation basket](../screenshots/25b-merchant-activation-basket.png)](../screenshots/25b-merchant-activation-basket.png) | [![Fictional business details](../screenshots/25c-merchant-business-details.png)](../screenshots/25c-merchant-business-details.png) |
 | **Settlement option (checkout)** | **Demo billing method (checkout)** | **Confirmation (checkout and orders)** |
-| [![Settlement option](docs/screenshots/25d-merchant-settlement-option.png)](docs/screenshots/25d-merchant-settlement-option.png) | [![Demo billing details](docs/screenshots/25e-merchant-billing-method.png)](docs/screenshots/25e-merchant-billing-method.png) | [![Go-live confirmation](docs/screenshots/25f-merchant-confirmation.png)](docs/screenshots/25f-merchant-confirmation.png) |
+| [![Settlement option](../screenshots/25d-merchant-settlement-option.png)](../screenshots/25d-merchant-settlement-option.png) | [![Demo billing details](../screenshots/25e-merchant-billing-method.png)](../screenshots/25e-merchant-billing-method.png) | [![Go-live confirmation](../screenshots/25f-merchant-confirmation.png)](../screenshots/25f-merchant-confirmation.png) |
 
 #### Check the recorded order
 
@@ -1403,13 +1403,13 @@ Orders stores its records in PostgreSQL. Use the order ID from the confirmation 
 
    In this dev run, all three queries returned one matching row. The order ID matched the confirmation, the fictional email was `20261117@example.com`, and the item had quantity `1` and unit cost `250`.
 
-   ![PostgreSQL confirms the dev order, fictional contact details, and item](docs/screenshots/26-orders-record-verified.png)
+   ![PostgreSQL confirms the dev order, fictional contact details, and item](../screenshots/26-orders-record-verified.png)
 
 4. When finished, enter `\q` to leave PostgreSQL, then `exit` to leave the pod shell.
 
 ### 4.5 Expose and verify the dev demo
 
-The [dev Ingress](infra/dev/kubernetes/apps/workloads/ingress.yaml) asks the AWS Load Balancer Controller to create an internet-facing Application Load Balancer and route the merchant pages to the UI Service. It is applied separately from the workload overlay. The demo uses HTTP and fictional data only; trusted HTTPS and a domain/certificate are production follow-up work.
+The [dev Ingress](../../infra/dev/kubernetes/apps/workloads/ingress.yaml) asks the AWS Load Balancer Controller to create an internet-facing Application Load Balancer and route the merchant pages to the UI Service. It is applied separately from the workload overlay. The demo uses HTTP and fictional data only; trusted HTTPS and a domain/certificate are production follow-up work.
 
 1. From the repository root, validate the Ingress without creating it:
 
@@ -1428,7 +1428,7 @@ The [dev Ingress](infra/dev/kubernetes/apps/workloads/ingress.yaml) asks the AWS
 
    AWS may take a few minutes to create the load balancer and register a healthy UI target. Open `http://<ADDRESS>` using the address shown by Kubernetes. The address can change if the load balancer is recreated. In this run, the temporary address was `http://k8s-dev-loreonpa-28240f0826-894897661.eu-west-1.elb.amazonaws.com`.
 
-   ![Dev homepage opened through the public load balancer address](docs/screenshots/27-public-demo-home.png)
+   ![Dev homepage opened through the public load balancer address](../screenshots/27-public-demo-home.png)
 
 3. Check that the utility, direct backend proxy, Documentation, and Infrastructure routes are not available through the public load balancer:
 
@@ -1446,7 +1446,7 @@ The [dev Ingress](infra/dev/kubernetes/apps/workloads/ingress.yaml) asks the AWS
 
    | Documentation (`/info`) | Infrastructure (`/topology`) |
    | :---: | :---: |
-   | [![Documentation page returns 404](docs/screenshots/28a-public-documentation-404.png)](docs/screenshots/28a-public-documentation-404.png) | [![Infrastructure page returns 404](docs/screenshots/28b-public-infrastructure-404.png)](docs/screenshots/28b-public-infrastructure-404.png) |
+   | [![Documentation page returns 404](../screenshots/28a-public-documentation-404.png)](../screenshots/28a-public-documentation-404.png) | [![Infrastructure page returns 404](../screenshots/28b-public-infrastructure-404.png)](../screenshots/28b-public-infrastructure-404.png) |
 
 4. Repeat the merchant journey through the public address using fictional data. In this run, the public homepage, catalog, and stylesheet returned HTTP 200, and the four restricted routes above returned 404. A synthetic checkout returned **Go-live requested**.
 
@@ -1497,7 +1497,7 @@ Each line represents an order item; an order with different items can appear mor
 
 | ALB test order | All dev orders |
 | :---: | :---: |
-| [![PostgreSQL details for the ALB test order](docs/screenshots/29a-alb-test-order.png)](docs/screenshots/29a-alb-test-order.png) | [![PostgreSQL list of the three dev orders](docs/screenshots/29b-all-dev-orders.png)](docs/screenshots/29b-all-dev-orders.png) |
+| [![PostgreSQL details for the ALB test order](../screenshots/29a-alb-test-order.png)](../screenshots/29a-alb-test-order.png) | [![PostgreSQL list of the three dev orders](../screenshots/29b-all-dev-orders.png)](../screenshots/29b-all-dev-orders.png) |
 
 If the output opens in a pager showing `(END)`, press `q` to return to the PostgreSQL prompt. Enter `\q` to leave PostgreSQL, then `exit` to leave the pod shell.
 
@@ -1561,7 +1561,7 @@ Staging uses the same five application image digests verified in dev, with separ
 
    The screenshot shows the four staging passwords initialized, the RabbitMQ administrator credentials ready, and the Kubernetes resources created. It also shows an earlier Kubernetes API timeout followed by a successful retry; the cause of the timeout was not established.
 
-   [![Staging credentials initialized and data resources created](docs/screenshots/30a-staging-data-setup.png)](docs/screenshots/30a-staging-data-setup.png)
+   [![Staging credentials initialized and data resources created](../screenshots/30a-staging-data-setup.png)](../screenshots/30a-staging-data-setup.png)
 
 4. Check readiness and storage:
 
@@ -1571,7 +1571,7 @@ Staging uses the same five application image digests verified in dev, with separ
 
    In this run, PostgreSQL and Redis were `1/1` ready, RabbitMQ was `3/3` ready, all five pods were `Running` with no restarts, and all five 5 GiB claims were `Bound`. The RabbitMQ cluster reported `ALLREPLICASREADY=True` and `RECONCILESUCCESS=True`; its three broker pods were on three workers. This is a readiness check, not an individual functional test of each data service.
 
-   [![Staging data pods ready and storage claims bound](docs/screenshots/30b-staging-data-ready.png)](docs/screenshots/30b-staging-data-ready.png)
+   [![Staging data pods ready and storage claims bound](../screenshots/30b-staging-data-ready.png)](../screenshots/30b-staging-data-ready.png)
 
 #### Deploy and verify staging
 
@@ -1602,7 +1602,7 @@ Staging uses the same five application image digests verified in dev, with separ
 
    The screenshot shows the application access resources created, the RabbitMQ Job completed, and the staging catalog ConfigMap created.
 
-   [![Staging application access and catalog ConfigMap created](docs/screenshots/31-staging-access-and-catalog-config.png)](docs/screenshots/31-staging-access-and-catalog-config.png)
+   [![Staging application access and catalog ConfigMap created](../screenshots/31-staging-access-and-catalog-config.png)](../screenshots/31-staging-access-and-catalog-config.png)
 
 3. Start the temporary catalog client, wait until it is ready, and configure the staging catalog database and login:
 
@@ -1627,7 +1627,7 @@ Staging uses the same five application image digests verified in dev, with separ
 
    In this run, all five Deployments and pods were `1/1` ready with zero pod restarts. The output shows the same application image digests as dev and the worker node for each staging pod.
 
-   [![Five staging application pods ready on the worker nodes](docs/screenshots/32-staging-application-ready.png)](docs/screenshots/32-staging-application-ready.png)
+   [![Five staging application pods ready on the worker nodes](../screenshots/32-staging-application-ready.png)](../screenshots/32-staging-application-ready.png)
 
 5. Open the staging UI through a local port-forward:
 
@@ -1641,7 +1641,7 @@ Staging uses the same five application image digests verified in dev, with separ
 
    | Business details (checkout) | Go-live request confirmation |
    | :---: | :---: |
-   | [![Staging checkout with fictional business details](docs/screenshots/33a-staging-business-details.png)](docs/screenshots/33a-staging-business-details.png) | [![Staging go-live request confirmation](docs/screenshots/33b-staging-request-confirmation.png)](docs/screenshots/33b-staging-request-confirmation.png) |
+   | [![Staging checkout with fictional business details](../screenshots/33a-staging-business-details.png)](../screenshots/33a-staging-business-details.png) | [![Staging go-live request confirmation](../screenshots/33b-staging-request-confirmation.png)](../screenshots/33b-staging-request-confirmation.png) |
 
    The confirmation is evidence of the staging application journey.
 
@@ -1680,14 +1680,14 @@ Staging uses the same five application image digests verified in dev, with separ
 
    PostgreSQL returned the matching order and fictional business details with five item rows. The quantities add up to eight, and the item costs total 32,220. The UI confirmation total also included shipping and tax.
 
-   [![PostgreSQL confirms the staging order and its five item rows](docs/screenshots/34-staging-order-record-verified.png)](docs/screenshots/34-staging-order-record-verified.png)
+   [![PostgreSQL confirms the staging order and its five item rows](../screenshots/34-staging-order-record-verified.png)](../screenshots/34-staging-order-record-verified.png)
 
    Enter `\q` to leave PostgreSQL, then `exit` to leave the pod shell.
 
 
 #### Prepare production infrastructure
 
-The [production catalog configuration](infra/shared/terraform/catalog-production.tf) defines a separate Multi-AZ RDS for MariaDB instance. The production Terraform configuration also defines the secret entries and workload permissions used by the data services.
+The [production catalog configuration](../../infra/shared/terraform/catalog-production.tf) defines a separate Multi-AZ RDS for MariaDB instance. The production Terraform configuration also defines the secret entries and workload permissions used by the data services.
 
 1. From the Terraform directory, create a plan using the Terraform variables configured in the earlier infrastructure steps:
 
@@ -1721,7 +1721,7 @@ The [production catalog configuration](infra/shared/terraform/catalog-production
 
    The output confirms initialization of the PostgreSQL administrator and application passwords, the Redis password, and the RabbitMQ application password.
 
-   [![Production catalog status and data-service password initialization](docs/screenshots/35-production-catalog-available.png)](docs/screenshots/35-production-catalog-available.png)
+   [![Production catalog status and data-service password initialization](../screenshots/35-production-catalog-available.png)](../screenshots/35-production-catalog-available.png)
 
 4. Initialize the separate RabbitMQ administrator credentials:
 
@@ -1742,7 +1742,7 @@ The [production catalog configuration](infra/shared/terraform/catalog-production
 
    Kubernetes created the PostgreSQL and Redis resources and the RabbitMQ cluster resource.
 
-   [![Production data-service resources created](docs/screenshots/36-production-data-resources-created.png)](docs/screenshots/36-production-data-resources-created.png)
+   [![Production data-service resources created](../screenshots/36-production-data-resources-created.png)](../screenshots/36-production-data-resources-created.png)
 
 6. Check the data-service pods and persistent storage:
 
@@ -1752,7 +1752,7 @@ The [production catalog configuration](infra/shared/terraform/catalog-production
 
    PostgreSQL and Redis were `1/1` ready, RabbitMQ was `3/3` ready, and all five persistent volume claims were `Bound`. All five pods were running, with the three RabbitMQ brokers on different worker nodes.
 
-   [![Production data-service pods ready and storage claims bound](docs/screenshots/37-production-data-ready.png)](docs/screenshots/37-production-data-ready.png)
+   [![Production data-service pods ready and storage claims bound](../screenshots/37-production-data-ready.png)](../screenshots/37-production-data-ready.png)
 
 #### Deploy and verify production
 
@@ -1822,7 +1822,7 @@ The [production catalog configuration](infra/shared/terraform/catalog-production
 
    All five Deployments and pods were `1/1` ready, with the pods running without restarts. The output shows the same application image digests used in staging.
 
-   [![Production application pods ready with the promoted image digests](docs/screenshots/38-production-application-ready.png)](docs/screenshots/38-production-application-ready.png)
+   [![Production application pods ready with the promoted image digests](../screenshots/38-production-application-ready.png)](../screenshots/38-production-application-ready.png)
 
 8. Open the production UI through a local port-forward:
 
@@ -1836,9 +1836,9 @@ The [production catalog configuration](infra/shared/terraform/catalog-production
 
    | Homepage (UI) | Activation basket (carts) |
    | --- | --- |
-   | [![Production homepage](docs/screenshots/39a-production-merchant-home.png)](docs/screenshots/39a-production-merchant-home.png) | [![Production activation basket](docs/screenshots/39b-production-activation-basket.png)](docs/screenshots/39b-production-activation-basket.png) |
+   | [![Production homepage](../screenshots/39a-production-merchant-home.png)](../screenshots/39a-production-merchant-home.png) | [![Production activation basket](../screenshots/39b-production-activation-basket.png)](../screenshots/39b-production-activation-basket.png) |
    | **Business details (checkout)** | **Go-live request confirmation** |
-   | [![Fictional production business details](docs/screenshots/39c-production-business-details.png)](docs/screenshots/39c-production-business-details.png) | [![Production go-live request confirmation](docs/screenshots/39d-production-request-confirmation.png)](docs/screenshots/39d-production-request-confirmation.png) |
+   | [![Fictional production business details](../screenshots/39c-production-business-details.png)](../screenshots/39c-production-business-details.png) | [![Production go-live request confirmation](../screenshots/39d-production-request-confirmation.png)](../screenshots/39d-production-request-confirmation.png) |
 
 9. Check the production order in PostgreSQL. From a separate terminal, open a shell in the database pod:
 
@@ -1868,7 +1868,7 @@ The [production catalog configuration](infra/shared/terraform/catalog-production
 
    | Production request confirmation | PostgreSQL order record |
    | --- | --- |
-   | [![Production go-live request confirmation](docs/screenshots/39d-production-request-confirmation.png)](docs/screenshots/39d-production-request-confirmation.png) | [![Production order verified in PostgreSQL](docs/screenshots/40-production-order-record-verified.png)](docs/screenshots/40-production-order-record-verified.png) |
+   | [![Production go-live request confirmation](../screenshots/39d-production-request-confirmation.png)](../screenshots/39d-production-request-confirmation.png) | [![Production order verified in PostgreSQL](../screenshots/40-production-order-record-verified.png)](../screenshots/40-production-order-record-verified.png) |
 
    If the result is in the pager, press `q`, then enter `\q` at the PostgreSQL prompt and `exit` at the pod shell.
 
@@ -1878,7 +1878,7 @@ The [production catalog configuration](infra/shared/terraform/catalog-production
 | --- | --- |
 | Application source | `1bcff60e4e1d592f7cb7bec5354b9ac52784ccb3` |
 | Images | The five [Docker Hub image digests](#42-build-and-publish-the-application-images) were reused in dev, staging-qa, and production. |
-| Deployment configuration | The [dev](infra/dev/kubernetes/apps/workloads/kustomization.yaml), [staging-qa](infra/staging-qa/kubernetes/apps/workloads/kustomization.yaml), and [production](infra/production/kubernetes/apps/workloads/kustomization.yaml) overlays provide the environment-specific settings. |
+| Deployment configuration | The [dev](../../infra/dev/kubernetes/apps/workloads/kustomization.yaml), [staging-qa](../../infra/staging-qa/kubernetes/apps/workloads/kustomization.yaml), and [production](../../infra/production/kubernetes/apps/workloads/kustomization.yaml) overlays provide the environment-specific settings. |
 | Verification | All five applications were ready in each environment. Fictional merchant requests were confirmed in the UI and their order records checked in PostgreSQL. |
 | Demonstration address | The dev UI was verified through the temporary HTTP load balancer address `http://k8s-dev-loreonpa-28240f0826-894897661.eu-west-1.elb.amazonaws.com`. Staging and production were accessed locally through port-forwards. |
 | Limitations | The public demo uses HTTP and fictional data. Production PostgreSQL and Redis each use one replica; failover and recovery have not been verified. |
@@ -1910,7 +1910,7 @@ The output shows CPU and memory usage for application, data-service, and platfor
 
 | Dev and platform pods | Production and staging pods |
 | --- | --- |
-| [![Pod metrics for dev and platform services](docs/screenshots/41a-pod-metrics-dev-system.png)](docs/screenshots/41a-pod-metrics-dev-system.png) | [![Pod metrics for production and staging](docs/screenshots/41b-pod-metrics-staging-production.png)](docs/screenshots/41b-pod-metrics-staging-production.png) |
+| [![Pod metrics for dev and platform services](../screenshots/41a-pod-metrics-dev-system.png)](../screenshots/41a-pod-metrics-dev-system.png) | [![Pod metrics for production and staging](../screenshots/41b-pod-metrics-staging-production.png)](../screenshots/41b-pod-metrics-staging-production.png) |
 
 Check the resource allocation on a worker node. Replace `<node-name>` with a name from `kubectl top nodes`:
 
@@ -1936,7 +1936,7 @@ The CPU limits total is the sum of the CPU limits that are configured. Container
 
 | Worker in Zone `a` | Worker in Zone `b` | Worker in Zone `c` |
 | --- | --- | --- |
-| [![Zone a worker-node allocation](docs/screenshots/42-worker-node-allocated-resources.png)](docs/screenshots/42-worker-node-allocated-resources.png) | [![Zone b worker-node allocation](docs/screenshots/43-worker-az-b-allocated-resources.png)](docs/screenshots/43-worker-az-b-allocated-resources.png) | [![Zone c worker-node allocation](docs/screenshots/44-worker-az-c-allocated-resources.png)](docs/screenshots/44-worker-az-c-allocated-resources.png) |
+| [![Zone a worker-node allocation](../screenshots/42-worker-node-allocated-resources.png)](../screenshots/42-worker-node-allocated-resources.png) | [![Zone b worker-node allocation](../screenshots/43-worker-az-b-allocated-resources.png)](../screenshots/43-worker-az-b-allocated-resources.png) | [![Zone c worker-node allocation](../screenshots/44-worker-az-c-allocated-resources.png)](../screenshots/44-worker-az-c-allocated-resources.png) |
 
 Check whether application autoscalers and Karpenter NodePools already exist:
 
@@ -1957,7 +1957,7 @@ Each node reported `3920m` of allocatable CPU and approximately `14711Mi` of all
 
 ### 5.2 Configure application autoscaling in production
 
-For this demonstration, configure autoscaling in production only. The [HPA configuration](infra/production/kubernetes/apps/workloads/horizontal-pod-autoscalers.yaml) sets one to three replicas and a `70%` target for average CPU usage relative to the pods' requests.
+For this demonstration, configure autoscaling in production only. The [HPA configuration](../../infra/production/kubernetes/apps/workloads/horizontal-pod-autoscalers.yaml) sets one to three replicas and a `70%` target for average CPU usage relative to the pods' requests.
 
 > [!NOTE]
 > For high availability, increase the minimum replica count and configure placement across Availability Zones.
@@ -1974,7 +1974,7 @@ Confirm that all five HPAs are listed and the application Deployments are ready.
 
 | HPAs created | HPAs reporting |
 | --- | --- |
-| ![Production HPAs created with initial metrics pending](docs/screenshots/45-production-hpas-created.png) | ![Production HPAs reporting CPU and Deployments ready](docs/screenshots/46-production-hpas-reporting.png) |
+| ![Production HPAs created with initial metrics pending](../screenshots/45-production-hpas-created.png) | ![Production HPAs reporting CPU and Deployments ready](../screenshots/46-production-hpas-reporting.png) |
 
 ### 5.3 Prefer replica placement across Availability Zones
 
@@ -1998,13 +1998,13 @@ helm repo add prometheus-community https://prometheus-community.github.io/helm-c
 helm repo update prometheus-community
 ```
 
-Install the monitoring stack using the [Helm values](infra/shared/kubernetes/platform/monitoring/values.yaml):
+Install the monitoring stack using the [Helm values](../../infra/shared/kubernetes/platform/monitoring/values.yaml):
 
 ```bash
 helm install monitoring prometheus-community/kube-prometheus-stack --version 93.3.1 --namespace monitoring --create-namespace -f ../kubernetes/platform/monitoring/values.yaml
 ```
 
-![Prometheus and Grafana Helm release deployed](docs/screenshots/47-monitoring-helm-installed.png)
+![Prometheus and Grafana Helm release deployed](../screenshots/47-monitoring-helm-installed.png)
 
 Check the monitoring pods and storage:
 
@@ -2013,7 +2013,7 @@ kubectl get pods -n monitoring -o wide
 kubectl get pvc -n monitoring
 ```
 
-![Monitoring pods ready and storage bound](docs/screenshots/48-monitoring-pods-storage-ready.png)
+![Monitoring pods ready and storage bound](../screenshots/48-monitoring-pods-storage-ready.png)
 
 The screenshot shows the original 5 GiB Prometheus claim; the values now create a 25 GiB claim for the 30-day monitoring window.
 
@@ -2033,11 +2033,11 @@ kubectl port-forward -n monitoring svc/monitoring-grafana 3000:80
 
 Open `http://127.0.0.1:3000` and sign in as `admin` with the password. Keep the password out of screenshots and shared output. Stop the port-forward with `Ctrl+C` when finished.
 
-![Grafana home after signing in](docs/screenshots/49-grafana-home.png)
+![Grafana home after signing in](../screenshots/49-grafana-home.png)
 
 In Grafana, select **Dashboards** in the left sidebar, search for **Kubernetes / Compute Resources / Cluster**, and select it. If the sidebar is hidden, select **☰** first.
 
-![Grafana cluster CPU and memory dashboard](docs/screenshots/50-grafana-cluster-dashboard.png)
+![Grafana cluster CPU and memory dashboard](../screenshots/50-grafana-cluster-dashboard.png)
 
 ### 5.6 Connect production application metrics
 
@@ -2059,7 +2059,7 @@ kubectl port-forward -n monitoring svc/monitoring-kube-prometheus-prometheus 909
 
 Visit `http://127.0.0.1:9090/targets`, search for `loreon-pay`, and expand the matching groups. Check that the UI, carts, orders, catalog, and checkout targets report **UP**.
 
-![Production application metrics targets up](docs/screenshots/51-production-application-targets-up.png)
+![Production application metrics targets up](../screenshots/51-production-application-targets-up.png)
 
 ### 5.7 Check the orders counter
 
@@ -2083,7 +2083,7 @@ In this run, the order counter increased from `0` to `1`.
 
 | Before the request | After the request |
 | --- | --- |
-| ![Production orders counter before the test](docs/screenshots/52-production-orders-counter-before.png) | ![Production orders counter after the test](docs/screenshots/53-production-orders-counter-after.png) |
+| ![Production orders counter before the test](../screenshots/52-production-orders-counter-before.png) | ![Production orders counter after the test](../screenshots/53-production-orders-counter-after.png) |
 
 ### 5.8 Connect RabbitMQ metrics
 
@@ -2095,7 +2095,7 @@ kubectl apply -n production -f ../../production/kubernetes/apps/workloads/rabbit
 
 In Prometheus, select **Status → Target health**, search for `loreon-pay-rabbitmq`, and expand both groups. Check that all three broker targets are **UP** in each group.
 
-![Production RabbitMQ metrics targets up](docs/screenshots/54-rabbitmq-metrics-targets-up.png)
+![Production RabbitMQ metrics targets up](../screenshots/54-rabbitmq-metrics-targets-up.png)
 
 To see the total messages in each queue, select **Query** in Prometheus, paste the following expression into the query box, and select **Execute**:
 
@@ -2103,7 +2103,7 @@ To see the total messages in each queue, select **Query** in Prometheus, paste t
 rabbitmq_detailed_queue_messages{namespace="production",service="rabbitmq"}
 ```
 
-![Production RabbitMQ queue depth](docs/screenshots/55-rabbitmq-queue-depth.png)
+![Production RabbitMQ queue depth](../screenshots/55-rabbitmq-queue-depth.png)
 
 To check waiting messages, replace the expression in the Prometheus **Query** box with the following and select **Execute**:
 
@@ -2119,7 +2119,7 @@ rabbitmq_detailed_queue_consumers{namespace="production",service="rabbitmq",queu
 
 In this run, two messages were ready for delivery and the queue had no active consumers.
 
-![Production RabbitMQ waiting messages and consumers](docs/screenshots/56-rabbitmq-ready-and-consumers.png)
+![Production RabbitMQ waiting messages and consumers](../screenshots/56-rabbitmq-ready-and-consumers.png)
 
 ### 5.9 Check UI request metrics
 
@@ -2137,7 +2137,7 @@ sum by (status) (rate(http_server_requests_seconds_count{namespace="production",
 
 The rate was `0` for statuses `200`, `303`, and `404` when checked. Browse the production UI, wait for the next scrape, then return to Prometheus and select **Execute** on the same query.
 
-![Production UI request rate after browsing](docs/screenshots/57-production-ui-request-rate.png)
+![Production UI request rate after browsing](../screenshots/57-production-ui-request-rate.png)
 
 To check the average UI response time in milliseconds, replace the expression in a Prometheus **Query** box with the following and select **Execute**:
 
@@ -2161,11 +2161,11 @@ In Grafana, select **Dashboards** in the left sidebar, search for **Loreon Pay -
 
 | Application and queue metrics | Worker metrics |
 | :---: | :---: |
-| [![Production dashboard application and queue metrics](docs/screenshots/58-grafana-production-application.png)](docs/screenshots/58-grafana-production-application.png) | [![Production dashboard worker metrics](docs/screenshots/59-grafana-production-workers.png)](docs/screenshots/59-grafana-production-workers.png) |
+| [![Production dashboard application and queue metrics](../screenshots/58-grafana-production-application.png)](../screenshots/58-grafana-production-application.png) | [![Production dashboard worker metrics](../screenshots/59-grafana-production-workers.png)](../screenshots/59-grafana-production-workers.png) |
 
 If the average response-time panel shows **No data**, browse the production UI at `http://127.0.0.1:18082`, wait 30–60 seconds, and select **Refresh** on the Grafana dashboard.
 
-![Production dashboard after test traffic](docs/screenshots/60-grafana-production-after-traffic.png)
+![Production dashboard after test traffic](../screenshots/60-grafana-production-after-traffic.png)
 
 ### 5.11 Define service levels and the error-budget policy
 
@@ -2242,7 +2242,7 @@ Helm and the live Prometheus configuration both use `32d`, a `20GiB` retention s
 
 ### 5.13 Connect monitoring alerts to Slack
 
-The [alert configuration](infra/shared/kubernetes/platform/monitoring/alerts-values.yaml) routes production application and data-service alerts, and shared-cluster capacity alerts, to `#loreon-pay-monitoring`.
+The [alert configuration](../../infra/shared/kubernetes/platform/monitoring/alerts-values.yaml) routes production application and data-service alerts, and shared-cluster capacity alerts, to `#loreon-pay-monitoring`.
 
 1. **Create the Slack channel.**
 
@@ -2304,11 +2304,11 @@ The [alert configuration](infra/shared/kubernetes/platform/monitoring/alerts-val
 
    Open **#loreon-pay-monitoring** in Slack to see notifications for alerts that are firing. The following example shows the shared-cluster CPU and memory request-capacity warnings:
 
-   ![CPU and memory capacity alerts delivered to Slack](docs/screenshots/61-monitoring-slack-capacity-alerts.png)
+   ![CPU and memory capacity alerts delivered to Slack](../screenshots/61-monitoring-slack-capacity-alerts.png)
 
 ### 5.14 Test the pod-failure alert
 
-The [test pod](infra/tests/k8s/monitoring-alert-test.yaml) exits with an error to trigger the production failed-pod alert.
+The [test pod](../../infra/tests/k8s/monitoring-alert-test.yaml) exits with an error to trigger the production failed-pod alert.
 
 1. From `infra/shared/terraform`, create the test pod and check its status:
 
@@ -2325,7 +2325,7 @@ The [test pod](infra/tests/k8s/monitoring-alert-test.yaml) exits with an error t
 
    | Initial test | After interval adjustment |
    | --- | --- |
-   | ![Failed-pod alert and initial reminder delivered to Slack](docs/screenshots/62-slack-pod-alert-initial-repeat.png) | ![Failed-pod alert and reminder after adjusting the interval](docs/screenshots/63-slack-pod-alert-adjusted-repeat.png) |
+   | ![Failed-pod alert and initial reminder delivered to Slack](../screenshots/62-slack-pod-alert-initial-repeat.png) | ![Failed-pod alert and reminder after adjusting the interval](../screenshots/63-slack-pod-alert-adjusted-repeat.png) |
 
 3. After checking the notifications, delete the test pod:
 
@@ -2337,7 +2337,7 @@ The [test pod](infra/tests/k8s/monitoring-alert-test.yaml) exits with an error t
 
 ### 5.15 Exercise UI autoscaling with bounded traffic
 
-The [load generator](infra/tests/python/hpa_ui_load_test.py) sends synthetic `GET /` requests without placing orders. Its `ramp-50` profile runs for three minutes, targeting 10 requests per second for 30 seconds, 25 for 30 seconds, and up to 50 for the remainder. It stops on a failed request or sustained responses over 2.5 seconds. Results are saved locally in `.local-notes/`.
+The [load generator](../../infra/tests/python/hpa_ui_load_test.py) sends synthetic `GET /` requests without placing orders. Its `ramp-50` profile runs for three minutes, targeting 10 requests per second for 30 seconds, 25 for 30 seconds, and up to 50 for the remainder. It stops on a failed request or sustained responses over 2.5 seconds. Results are saved locally in `.local-notes/`.
 
 > [!NOTE]
 > This test adds traffic to production and may cause Karpenter to provision billable workers. Agree the test window and potential cost before running it. The port-forward selects one UI pod; this is an HPA exercise, not a load-balanced capacity test.
@@ -2376,7 +2376,7 @@ The [load generator](infra/tests/python/hpa_ui_load_test.py) sends synthetic `GE
 
    In the recorded run, 4,735 requests completed successfully; the highest measured 15-second completion rate was 33.3 requests per second. The HPA scaled from one ready UI pod to two, then returned to one after the load stopped. No Karpenter NodeClaim was created. The target of 50 requests per second and a load-balanced capacity limit were not demonstrated. Synthetic requests appear in the production UI metrics and are not automatically separated by user agent; use the locally saved test results to identify the test window when interpreting the graphs.
 
-   ![Production UI HPA scaling from one replica to two and back to one](docs/screenshots/65-production-ui-hpa-scaling.png)
+   ![Production UI HPA scaling from one replica to two and back to one](../screenshots/65-production-ui-hpa-scaling.png)
 
 ### 5.16 Verify development UI pod recovery
 
@@ -2489,7 +2489,7 @@ The Jenkins controller runs on the private EC2 host provisioned earlier. AWS Sys
 
 5. Leave the tunnel running while using Jenkins and open `http://127.0.0.1:18085`. In the EC2 terminal, retrieve the initial password:
 
-   ![Jenkins unlock screen](docs/screenshots/08-jenkins-unlock-screen.png)
+   ![Jenkins unlock screen](../screenshots/08-jenkins-unlock-screen.png)
 
    ```bash
    sudo docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
@@ -2497,7 +2497,7 @@ The Jenkins controller runs on the private EC2 host provisioned earlier. AWS Sys
 
    Enter it directly into Jenkins. Install the suggested plugins, create an administrator account, and complete the setup wizard. Keep passwords and tokens out of screenshots and source control.
 
-   ![Jenkins controller dashboard](docs/screenshots/06-jenkins-controller-dashboard.png)
+   ![Jenkins controller dashboard](../screenshots/06-jenkins-controller-dashboard.png)
 
 ### 6.2 Configure the Jenkins build agent
 
@@ -2563,9 +2563,9 @@ The secret remains visible to Docker administrators through container configurat
 
 7. Open **Jenkins → Nodes → build-agent** and confirm the agent is connected and has the `docker-builder` label. The agent reports its architecture, disk space, and response time when connected.
 
-   ![Jenkins build agent online](docs/screenshots/09-jenkins-agent-online.png)
+   ![Jenkins build agent online](../screenshots/09-jenkins-agent-online.png)
 
-   ![Jenkins build agent connected with the docker-builder label](docs/screenshots/66-jenkins-build-agent-connected.png)
+   ![Jenkins build agent connected with the docker-builder label](../screenshots/66-jenkins-build-agent-connected.png)
 
 If the tunnel closes, reopen it using the command in step 4 of **Set up the Jenkins controller**. The connected agent can receive work from the controller. Verify that it can build an image as part of the pipeline checks. Press `Ctrl+C` in the port-forwarding terminal when Jenkins access is no longer needed.
 
@@ -2578,14 +2578,14 @@ Jenkins uses a fine-grained GitHub personal access token to check out a private 
 3. Under **Repository access**, select **Only select repositories** and choose your copy of the repository, such as `loreon-pay-infrastructure`.
 4. Under **Permissions**, select the **Repositories** tab and click **+ Add permissions**. Find and select **Contents**, then set its access to **Read-only**. Leave other permissions at their defaults; GitHub includes **Metadata: Read-only** as required.
 
-   ![GitHub token configured with read-only repository contents and metadata permissions](docs/screenshots/67-github-token-read-only-permissions.png)
+   ![GitHub token configured with read-only repository contents and metadata permissions](../screenshots/67-github-token-read-only-permissions.png)
 5. Select **Generate token** and copy it. Treat the token as a password; do not place it in Git, terminal output, build logs, screenshots, or shared messages.
 6. In Jenkins, go to **Manage Jenkins → Credentials → System → Global credentials (unrestricted) → Add Credentials**.
 
-   ![Jenkins add credentials dialog with username and password option](docs/screenshots/68-jenkins-credential-type-selection.png)
+   ![Jenkins add credentials dialog with username and password option](../screenshots/68-jenkins-credential-type-selection.png)
 7. Select **Username with password**, then select **Next**. Enter the GitHub username for the account that created the token, paste the token into the password field, set the ID to `github-loreon-pay-read`, and select **Create** or **Save**.
 
-   ![Jenkins GitHub credential form with a masked password before saving](docs/screenshots/69-jenkins-github-credential-form.png)
+   ![Jenkins GitHub credential form with a masked password before saving](../screenshots/69-jenkins-github-credential-form.png)
 8. Confirm the credential ID appears in the Jenkins credentials list. Use this credential for private repository checkout. Replace it before it expires; once a repository is public, an HTTPS checkout can normally read it without a token.
 
 Global credentials can be used by jobs across Jenkins. Restrict who can configure jobs and select a more narrowly scoped credential store if the Jenkins setup requires it.
@@ -2603,7 +2603,7 @@ Jenkins uses a Docker Hub personal access token to publish the application image
 7. Enter your Docker Hub username—the account used to create the token—and paste the Docker Hub token in the password field. Set the ID to `docker-hub-loreon-pay` and leave the scope as **Global**. If your username is not sensitive, you may leave **Treat username as secret** unchecked. Add an optional description, then select **Create** or **Save**.
 8. Confirm the credential ID appears in Jenkins. Use it for image publishing and replace the token before it expires.
 
-   ![GitHub and Docker Hub credentials listed in Jenkins](docs/screenshots/70-jenkins-github-docker-credentials.png)
+   ![GitHub and Docker Hub credentials listed in Jenkins](../screenshots/70-jenkins-github-docker-credentials.png)
 
 A personal token with repository read-and-write access can push to any repository your Docker Hub account manages; it is not limited to the five Loreon Pay repositories. Use a separate account with access limited to those repositories if narrower separation is required.
 
@@ -2614,29 +2614,29 @@ Webhook Relay forwards GitHub webhook notifications to the private Jenkins contr
 1. In Jenkins, select **Manage Jenkins → Plugins → Available plugins**.
 2. Search for **Webhook Relay** and select its checkbox.
 
-   ![Webhook Relay plugin selected in the Jenkins available plugins list](docs/screenshots/72-jenkins-webhook-relay-install.png)
+   ![Webhook Relay plugin selected in the Jenkins available plugins list](../screenshots/72-jenkins-webhook-relay-install.png)
 
 3. Select **Install**.
 4. Open [Webhook Relay](https://my.webhookrelay.com/) and sign in or create an account. In the dashboard, select **Access Tokens → Create Standalone Token**.
 5. Enter `loreon-pay-jenkins` for the name. Select **Member** for the role and **All APIs** for API access. Set **Bucket subscriptions** to `loreon-pay-jenkins` and **Tunnel subscriptions** to `!none`.
 
-   ![Webhook Relay standalone token settings for the Jenkins bucket](docs/screenshots/73-relay-standalone-token.png)
+   ![Webhook Relay standalone token settings for the Jenkins bucket](../screenshots/73-relay-standalone-token.png)
 
 6. Select **Create token**. Copy the generated API key and secret securely; the secret is shown once. Keep both out of Git, build logs, screenshots, and shared messages.
 7. In Jenkins, open **Manage Jenkins → System**. Under **Webhook Relay**, select **Connect to Webhook Relay and forward webhooks to Jenkins**. Enter the new API key and secret, set **Bucket name** to `loreon-pay-jenkins`, and select **GitHub (github-webhook/)** for **SCM Webhook Preset**.
 8. Select **Test Connection** and confirm **Authenticated successfully**. Select **Apply** to save the settings. The connection status can show **Disconnected** before the settings are applied.
 
-   ![Webhook Relay credentials authenticated before the Jenkins settings are applied](docs/screenshots/74-jenkins-relay-credentials-test.png)
+   ![Webhook Relay credentials authenticated before the Jenkins settings are applied](../screenshots/74-jenkins-relay-credentials-test.png)
 
 9. Refresh the Jenkins page and confirm **Connection Status** shows **Subscribed** to `loreon-pay-jenkins`.
 
-   ![Jenkins subscribed to the Loreon Pay Webhook Relay bucket](docs/screenshots/75-jenkins-relay-subscribed.png)
+   ![Jenkins subscribed to the Loreon Pay Webhook Relay bucket](../screenshots/75-jenkins-relay-subscribed.png)
 
 10. Select **Get Webhook URL** and copy the bucket's input address. Keep the address private for the GitHub webhook configuration.
 
 11. In Webhook Relay, select **Functions → Create Function**. Choose **JavaScript → Scratch** and create a function named `loreon-pay-github-signature`.
 
-    ![Creating a JavaScript function from scratch in Webhook Relay](docs/screenshots/76-relay-javascript-function.png)
+    ![Creating a JavaScript function from scratch in Webhook Relay](../screenshots/76-relay-javascript-function.png)
 
 12. Replace the function's example code with the following, then select **Save**:
 
@@ -2661,7 +2661,7 @@ Webhook Relay forwards GitHub webhook notifications to the private Jenkins contr
     }
     ```
 
-    ![Saved GitHub signature verification function](docs/screenshots/77-relay-signature-function.png)
+    ![Saved GitHub signature verification function](../screenshots/77-relay-signature-function.png)
 
 13. Generate a separate random webhook secret and copy it without printing it. On a Linux X11 desktop, use `xclip`; on Wayland, use `wl-copy` instead:
 
@@ -2674,7 +2674,7 @@ Webhook Relay forwards GitHub webhook notifications to the private Jenkins contr
 
 14. In [Webhook Relay](https://my.webhookrelay.com/buckets), open **Buckets → loreon-pay-jenkins → Routing**. Under **Inputs**, select `loreon-pay-github-signature` in the **Function** field for the **Default public endpoint**.
 
-    ![GitHub signature function attached to the Relay input](docs/screenshots/78-relay-input-function.png)
+    ![GitHub signature function attached to the Relay input](../screenshots/78-relay-input-function.png)
 
 15. Test that the input rejects an unsigned request. Copy the default public endpoint using its copy icon, then run:
 
@@ -2711,11 +2711,11 @@ Webhook Relay forwards GitHub webhook notifications to the private Jenkins contr
 
     On Wayland, use `printf '%s' "$loreon_webhook_secret" | wl-copy` instead. Paste the secret into **Secret**, then select **Add webhook**.
 
-    ![GitHub webhook configuration form](docs/screenshots/80-github-webhook-configuration.png)
+    ![GitHub webhook configuration form](../screenshots/80-github-webhook-configuration.png)
 
 17. Open the webhook's **Recent Deliveries** and confirm the GitHub `ping` receives `200`. In the Relay bucket logs, confirm the unsigned POST is **rejected** with `401` and the signed POST is **sent** with `200`.
 
-    ![Relay log showing the accepted and rejected webhook requests](docs/screenshots/79-relay-webhook-results.png)
+    ![Relay log showing the accepted and rejected webhook requests](../screenshots/79-relay-webhook-results.png)
 
     The ping verifies delivery to the webhook endpoint. A controlled GitHub push tests the pipeline trigger once the Jenkins job is configured.
 
@@ -2738,11 +2738,11 @@ Create a separate Pipeline job for the UI, catalog, carts, checkout, and orders 
 
 2. In each job's **General** section, leave **Enabled** on and enter the matching description. Leave the other General options unchecked. The Jenkinsfile configures build retention and prevents concurrent runs of the same job once the pipeline runs.
 
-   ![General settings and description for the Jenkins UI job](docs/screenshots/81-jenkins-ui-job-general.png)
+   ![General settings and description for the Jenkins UI job](../screenshots/81-jenkins-ui-job-general.png)
 
 3. Under **Triggers**, select **GitHub hook trigger for GITScm polling**. Leave the other trigger options unchecked.
 
-   ![GitHub hook trigger selected and Pipeline script from SCM chosen for the UI job](docs/screenshots/82-jenkins-ui-job-trigger.png)
+   ![GitHub hook trigger selected and Pipeline script from SCM chosen for the UI job](../screenshots/82-jenkins-ui-job-trigger.png)
 
 4. Under **Pipeline**, set **Definition** to **Pipeline script from SCM**, then complete the Git settings:
 
@@ -2754,7 +2754,7 @@ Create a separate Pipeline job for the UI, catalog, carts, checkout, and orders 
    | **Branch Specifier** | Enter `*/single-EKS-cluster`, or the branch containing your pipeline files. |
    | **Repository browser** | Leave **(Auto)** selected. |
 
-   ![Git repository and read-only credential selected for the Jenkins UI job](docs/screenshots/83-jenkins-ui-job-repository.png)
+   ![Git repository and read-only credential selected for the Jenkins UI job](../screenshots/83-jenkins-ui-job-repository.png)
 
 5. Under **Additional Behaviours**, select **Add → Polling ignores commits in certain paths**. For each job, enter the two corresponding patterns below in **Included Regions**, with one pattern per line. Leave **Excluded Regions** empty. These patterns include the service source and Jenkinsfile, as well as the service's Kubernetes base manifest. The carts source directory is named `cart`, while its manifest is named `carts.yaml`.
 
@@ -2768,7 +2768,7 @@ Create a separate Pipeline job for the UI, catalog, carts, checkout, and orders 
 
    These filters cover each service's source and base manifest. A change only to the shared scan helper or an environment overlay may not trigger a job; extend the filters or start the affected jobs explicitly when those files change.
 
-   ![UI branch and included paths configured in the Jenkins Git settings](docs/screenshots/84-jenkins-ui-job-filters.png)
+   ![UI branch and included paths configured in the Jenkins Git settings](../screenshots/84-jenkins-ui-job-filters.png)
 
 6. Set **Script Path** to the corresponding file below and leave **Lightweight checkout** unchecked:
 
@@ -2780,7 +2780,7 @@ Create a separate Pipeline job for the UI, catalog, carts, checkout, and orders 
    | `loreon-pay-checkout` | `src/checkout/Jenkinsfile` |
    | `loreon-pay-orders` | `src/orders/Jenkinsfile` |
 
-   ![UI Jenkinsfile path and lightweight checkout setting](docs/screenshots/85-jenkins-ui-job-script.png)
+   ![UI Jenkinsfile path and lightweight checkout setting](../screenshots/85-jenkins-ui-job-script.png)
 
 7. Select **Save** for each job. Confirm that the configured Git branch contains the Jenkinsfiles, then use a controlled change in an included path to check the trigger and filters.
 
@@ -2802,23 +2802,23 @@ Version 2.0 adds the security scanners to the build agent. Version 2.1 adds `kub
 
 The 2.0 image was built from 1.0 and checked in a temporary container. The output shows the installed tools and versions:
 
-![Agent image 2.0 built and scanner versions checked](docs/screenshots/86-jenkins-agent-2-build-and-tools.png)
+![Agent image 2.0 built and scanner versions checked](../screenshots/86-jenkins-agent-2-build-and-tools.png)
 
 The 1.0 container was retained when 2.0 was started with the same connection and mounts. The checks show the tools and Docker connection:
 
 | Switch to agent 2.0 | Agent 2.0 verification |
 | :---: | :---: |
-| [![Switching from agent 1.0 to 2.0](docs/screenshots/87-jenkins-agent-2-switch.png)](docs/screenshots/87-jenkins-agent-2-switch.png) | [![Agent 2.0 running with its scanners and Docker access](docs/screenshots/88-jenkins-agent-2-verification.png)](docs/screenshots/88-jenkins-agent-2-verification.png) |
+| [![Switching from agent 1.0 to 2.0](../screenshots/87-jenkins-agent-2-switch.png)](../screenshots/87-jenkins-agent-2-switch.png) | [![Agent 2.0 running with its scanners and Docker access](../screenshots/88-jenkins-agent-2-verification.png)](../screenshots/88-jenkins-agent-2-verification.png) |
 
 The 2.1 image adds `kubectl kustomize` to 2.0. The output shows the client and Kustomize versions:
 
-![Agent 2.1 built from 2.0 and kubectl checked](docs/screenshots/89-jenkins-agent-21-build-and-kubectl.png)
+![Agent 2.1 built from 2.0 and kubectl checked](../screenshots/89-jenkins-agent-21-build-and-kubectl.png)
 
 The 2.0 container was retained when 2.1 was started. The checks show Docker access and the connected Jenkins agent:
 
 | Switch to agent 2.1 | Agent 2.1 verification |
 | :---: | :---: |
-| [![Switching from agent 2.0 to 2.1](docs/screenshots/90-jenkins-agent-21-switch.png)](docs/screenshots/90-jenkins-agent-21-switch.png) | [![Running agent 2.1 with kubectl, Kustomize and Docker verified](docs/screenshots/91-jenkins-agent-21-verification.png)](docs/screenshots/91-jenkins-agent-21-verification.png) |
+| [![Switching from agent 2.0 to 2.1](../screenshots/90-jenkins-agent-21-switch.png)](../screenshots/90-jenkins-agent-21-switch.png) | [![Running agent 2.1 with kubectl, Kustomize and Docker verified](../screenshots/91-jenkins-agent-21-verification.png)](../screenshots/91-jenkins-agent-21-verification.png) |
 
 </details>
 
@@ -3007,7 +3007,7 @@ Each application has its own Jenkins job and image. The build #5 examples below 
 
    The recorded dashboard shows build #5 for all five jobs with an unstable result.
 
-   ![Jenkins dashboard showing the five application pipeline results](docs/screenshots/92-jenkins-five-pipeline-results.png)
+   ![Jenkins dashboard showing the five application pipeline results](../screenshots/92-jenkins-five-pipeline-results.png)
 
 3. Open each build and inspect its **Stage View** and **Console Output**. Confirm that checkout, agent checks, secret scanning, source and manifest checks, the selected application tests, image build, image scan, and **Publish and record release** have run. The **Deploy and verify** stage was disabled in the build #5 examples; it is enabled in the current Jenkinsfiles.
 
@@ -3018,23 +3018,23 @@ Each application has its own Jenkins job and image. The build #5 examples below 
 
    **UI**
 
-   ![UI build stages and archived artifacts](docs/screenshots/93-jenkins-ui-build-result.png)
+   ![UI build stages and archived artifacts](../screenshots/93-jenkins-ui-build-result.png)
 
    **Catalog**
 
-   ![Catalog build stages and archived artifacts](docs/screenshots/94-jenkins-catalog-build-result.png)
+   ![Catalog build stages and archived artifacts](../screenshots/94-jenkins-catalog-build-result.png)
 
    **Carts**
 
-   ![Carts build stages and archived artifacts](docs/screenshots/95-jenkins-carts-build-result.png)
+   ![Carts build stages and archived artifacts](../screenshots/95-jenkins-carts-build-result.png)
 
    **Checkout**
 
-   ![Checkout build stages and archived artifacts](docs/screenshots/96-jenkins-checkout-build-result.png)
+   ![Checkout build stages and archived artifacts](../screenshots/96-jenkins-checkout-build-result.png)
 
    **Orders**
 
-   ![Orders build stages and archived artifacts](docs/screenshots/97-jenkins-orders-build-result.png)
+   ![Orders build stages and archived artifacts](../screenshots/97-jenkins-orders-build-result.png)
 
    </details>
 
@@ -3046,7 +3046,7 @@ Each application has its own Jenkins job and image. The build #5 examples below 
 
    The recorded repository list shows all five repositories and their recent pushes. Open a repository's tags to check a specific image; the overview does not show the tag or digest.
 
-   ![Docker Hub showing the five application repositories](docs/screenshots/98-docker-hub-application-repositories.png)
+   ![Docker Hub showing the five application repositories](../screenshots/98-docker-hub-application-repositories.png)
 
 7. Retain the build views, console output, scan reports, release records, and Docker Hub evidence for the five services. In the recorded build #5, commit `d359601b3f5b` reached image publication for all five applications, with each build marked unstable because of vulnerability findings. No Kubernetes deployment was performed by these pipelines.
 
@@ -3071,7 +3071,7 @@ The Jenkins host and the EKS cluster are in the same VPC. The agent needs the AW
    sudo docker build -t loreon-jenkins-agent:2.2 -f Dockerfile.agent-2.2 .
    ```
 
-   ![Building the Jenkins 2.2 agent image](docs/screenshots/99-jenkins-agent-22-build.png)
+   ![Building the Jenkins 2.2 agent image](../screenshots/99-jenkins-agent-22-build.png)
 
 2. Check the tools in a temporary container. This does not replace the running agent.
 
@@ -3088,7 +3088,7 @@ The Jenkins host and the EKS cluster are in the same VPC. The agent needs the AW
 
    The recorded check showed AWS CLI `2.42.4`, kubectl `v1.35.6`, Kustomize `v5.7.1`, and the existing scanners.
 
-   ![AWS, Kubernetes and scanner tools in agent image 2.2](docs/screenshots/100-jenkins-agent-22-tools.png)
+   ![AWS, Kubernetes and scanner tools in agent image 2.2](../screenshots/100-jenkins-agent-22-tools.png)
 
 3. Configure Jenkins access to EKS using the [Jenkins Terraform configuration](https://github.com/heyohjayy/loreon-pay-infrastructure/blob/single-EKS-cluster/infra/shared/terraform/jenkins.tf). It allows Jenkins to describe the cluster, reach the private Kubernetes API on TCP 443, and authenticate as a member of `loreon-pay-jenkins-dev`. Use the Terraform state created when provisioning the cluster and create one plan for these changes:
 
@@ -3160,7 +3160,7 @@ The Jenkins host and the EKS cluster are in the same VPC. The agent needs the AW
 
    Expect `yes` for the dev checks and `no` for the two UI update checks outside dev. Investigate any error or different result. The recorded check returned the expected results; it did not deploy an application.
 
-   ![Jenkins agent can access the five dev Deployments but not update UI in staging or production](docs/screenshots/101-jenkins-dev-eks-access.png)
+   ![Jenkins agent can access the five dev Deployments but not update UI in staging or production](../screenshots/101-jenkins-dev-eks-access.png)
 
 Rendered manifest previews for all five services in dev, staging-QA and production also passed Checkov and KubeLinter. These checks scanned temporary files; they did not apply network policies.
 
@@ -3219,7 +3219,7 @@ Rendered manifest previews for all five services in dev, staging-QA and producti
    exit
    ```
 
-   ![Switching the Jenkins agent from version 2.1 to 2.2](docs/screenshots/102-jenkins-agent-22-switch.png)
+   ![Switching the Jenkins agent from version 2.1 to 2.2](../screenshots/102-jenkins-agent-22-switch.png)
 
 4. Check the running image and tools:
 
@@ -3236,7 +3236,7 @@ Rendered manifest previews for all five services in dev, staging-QA and producti
 
    | Agent 2.2 tools | Jenkins connection |
    | :---: | :---: |
-   | [![Agent 2.2 running with AWS CLI, kubectl, Kustomize and Docker access](docs/screenshots/103-jenkins-agent-22-verification.png)](docs/screenshots/103-jenkins-agent-22-verification.png) | [![Jenkins build agent connected after the upgrade](docs/screenshots/104-jenkins-agent-22-connected.png)](docs/screenshots/104-jenkins-agent-22-connected.png) |
+   | [![Agent 2.2 running with AWS CLI, kubectl, Kustomize and Docker access](../screenshots/103-jenkins-agent-22-verification.png)](../screenshots/103-jenkins-agent-22-verification.png) | [![Jenkins build agent connected after the upgrade](../screenshots/104-jenkins-agent-22-connected.png)](../screenshots/104-jenkins-agent-22-connected.png) |
 
 5. Check that the running agent uses the Jenkins AWS role and can reach the EKS API:
 
@@ -3254,7 +3254,7 @@ Rendered manifest previews for all five services in dev, staging-QA and producti
 
    Confirm that the identity uses `loreon-pay-jenkins-role` and the permission check returns `yes`. This checks access without updating the Deployment.
 
-   ![The running Jenkins agent reaches EKS and can update the dev UI Deployment](docs/screenshots/105-jenkins-running-agent-eks-access.png)
+   ![The running Jenkins agent reaches EKS and can update the dev UI Deployment](../screenshots/105-jenkins-running-agent-eks-access.png)
 
 ### 6.11 Configure Slack build notifications
 
@@ -3262,7 +3262,7 @@ Jenkins sends the result of each application pipeline to `#build-notifications`.
 
 1. In Slack, create a channel named `build-notifications`. In Jenkins, open **Manage Jenkins → Plugins → Available plugins**, search for **Slack Notification**, select it, and choose **Install**.
 
-   ![Installing the Slack Notification plugin in Jenkins](docs/screenshots/107-jenkins-slack-plugin.png)
+   ![Installing the Slack Notification plugin in Jenkins](../screenshots/107-jenkins-slack-plugin.png)
 
 2. Open [Slack app management](https://api.slack.com/apps), select **Create New App → From scratch**, and create an app named **Loreon Pay Jenkins** in the workspace. Open **OAuth & Permissions** and add these **Bot Token Scopes**:
 
@@ -3271,13 +3271,13 @@ Jenkins sends the result of each application pipeline to `#build-notifications`.
    | `channels:read` | Finds public channels in the workspace. |
    | `chat:write` | Allows the app to send messages. |
 
-   ![Slack bot token scopes for Jenkins notifications](docs/screenshots/108-slack-bot-token-scopes.png)
+   ![Slack bot token scopes for Jenkins notifications](../screenshots/108-slack-bot-token-scopes.png)
 
 3. In **OAuth & Permissions**, select **Install to Workspace** and approve the requested access. Copy the **Bot User OAuth Token** for the Jenkins credential in the next step. In Slack, open `#build-notifications` and invite **Loreon Pay Jenkins** to the channel. Keep the token out of the repository, logs, and screenshots.
 
    | Install the Slack app | Copy the bot token |
    | :---: | :---: |
-   | [![Install the app to the Slack workspace](docs/screenshots/109-slack-app-install-workspace.png)](docs/screenshots/109-slack-app-install-workspace.png) | [![Slack bot token with its value obscured](docs/screenshots/110-slack-bot-oauth-token.png)](docs/screenshots/110-slack-bot-oauth-token.png) |
+   | [![Install the app to the Slack workspace](../screenshots/109-slack-app-install-workspace.png)](../screenshots/109-slack-app-install-workspace.png) | [![Slack bot token with its value obscured](../screenshots/110-slack-bot-oauth-token.png)](../screenshots/110-slack-bot-oauth-token.png) |
 
 4. In Jenkins, open **Manage Jenkins → Credentials → System → Global credentials**, then select **Add Credentials**. Fill in the fields and select **Create**:
 
@@ -3291,7 +3291,7 @@ Jenkins sends the result of each application pipeline to `#build-notifications`.
 
    | Add the credential | Confirm the credential |
    | :---: | :---: |
-   | [![Add the Slack bot secret text credential](docs/screenshots/111-jenkins-slack-secret-credential.png)](docs/screenshots/111-jenkins-slack-secret-credential.png) | [![Slack bot credential listed in Jenkins](docs/screenshots/112-jenkins-slack-credential-created.png)](docs/screenshots/112-jenkins-slack-credential-created.png) |
+   | [![Add the Slack bot secret text credential](../screenshots/111-jenkins-slack-secret-credential.png)](../screenshots/111-jenkins-slack-secret-credential.png) | [![Slack bot credential listed in Jenkins](../screenshots/112-jenkins-slack-credential-created.png)](../screenshots/112-jenkins-slack-credential-created.png) |
 
 5. Open **Manage Jenkins → System**, find the **Slack** section, and configure it as follows:
 
@@ -3304,7 +3304,7 @@ Jenkins sends the result of each application pipeline to `#build-notifications`.
 
    Select **Test Connection** and confirm Jenkins displays **Success** and the channel receives a test message. Select **Apply** to save the settings.
 
-   ![Jenkins Slack settings with a successful connection test](docs/screenshots/113-jenkins-slack-test-connection.png)
+   ![Jenkins Slack settings with a successful connection test](../screenshots/113-jenkins-slack-test-connection.png)
 
 6. On the Jenkins dashboard, select **New Item**, name the job `slack-notification-test`, choose **Pipeline**, and select **OK**. Under **Pipeline**, select **Pipeline script**, paste the following script, and save:
 
@@ -3361,7 +3361,7 @@ Jenkins sends the result of each application pipeline to `#build-notifications`.
 
 7. If the new job shows **Build Now**, select it once and wait for the first run, which tests `SUCCESS`. Otherwise, select **Build with Parameters** and choose `SUCCESS`. Refresh the job page if needed, then use **Build with Parameters** to test `FAILURE` and `UNSTABLE`. The failure is intentional for this test.
 
-   ![Select a result for the Slack notification test](docs/screenshots/114-jenkins-slack-test-result-selection.png)
+   ![Select a result for the Slack notification test](../screenshots/114-jenkins-slack-test-result-selection.png)
 
 8. Confirm each result appears in the Jenkins stage view and as a matching message in `#build-notifications`. The application Jenkinsfiles use the same notification approach: success is green, failure is red, and unstable is yellow. Keep the Jenkins tunnel open to follow the build links. Adjust the addresses in the script if your Jenkins URL or local tunnel port differs.
 
@@ -3369,15 +3369,15 @@ Jenkins sends the result of each application pipeline to `#build-notifications`.
 
    | Jenkins test results | Slack notifications |
    | :---: | :---: |
-   | [![Jenkins success, failure and unstable test builds](docs/screenshots/115-jenkins-slack-test-build-results.png)](docs/screenshots/115-jenkins-slack-test-build-results.png) | [![Build notifications with links to Jenkins](docs/screenshots/116-slack-build-notifications.png)](docs/screenshots/116-slack-build-notifications.png) |
+   | [![Jenkins success, failure and unstable test builds](../screenshots/115-jenkins-slack-test-build-results.png)](../screenshots/115-jenkins-slack-test-build-results.png) | [![Build notifications with links to Jenkins](../screenshots/116-slack-build-notifications.png)](../screenshots/116-slack-build-notifications.png) |
 
 ### 6.12 Validate the five Jenkinsfiles
 
-Follow the [Jenkinsfile linter guide](docs/JENKINSFILE_LINTER.md) to connect to Jenkins and validate the UI, catalog, carts, checkout, and orders Jenkinsfiles. Each result should say **Jenkinsfile successfully validated**. The linter checks the pipeline structure without running a build or deploying an application.
+Follow the [Jenkinsfile linter guide](../JENKINSFILE_LINTER.md) to connect to Jenkins and validate the UI, catalog, carts, checkout, and orders Jenkinsfiles. Each result should say **Jenkinsfile successfully validated**. The linter checks the pipeline structure without running a build or deploying an application.
 
 The following example shows the expected responses for all five files:
 
-![Jenkins validates all five application Jenkinsfiles](docs/screenshots/106-jenkinsfile-linter-validation.png)
+![Jenkins validates all five application Jenkinsfiles](../screenshots/106-jenkinsfile-linter-validation.png)
 
 ### 6.13 Verify Jenkins deployment to development
 
@@ -3389,17 +3389,17 @@ Once the agent, EKS permissions, Slack integration, and linter checks are in pla
 
    | Five application jobs | UI pipeline stages |
    | :---: | :---: |
-   | [![Five Jenkins development pipeline results](docs/screenshots/117-jenkins-five-dev-deployment-builds.png)](docs/screenshots/117-jenkins-five-dev-deployment-builds.png) | [![UI pipeline publishes and deploys](docs/screenshots/118-jenkins-ui-dev-deployment-stages.png)](docs/screenshots/118-jenkins-ui-dev-deployment-stages.png) |
+   | [![Five Jenkins development pipeline results](../screenshots/117-jenkins-five-dev-deployment-builds.png)](../screenshots/117-jenkins-five-dev-deployment-builds.png) | [![UI pipeline publishes and deploys](../screenshots/118-jenkins-ui-dev-deployment-stages.png)](../screenshots/118-jenkins-ui-dev-deployment-stages.png) |
 
 2. Open Docker Hub and check the five image repositories. In Slack, open `#build-notifications` and match each application message to its Jenkins build number and result.
 
    | Docker Hub repositories | Slack build notifications |
    | :---: | :---: |
-   | [![Five application image repositories](docs/screenshots/119-docker-hub-dev-release-images.png)](docs/screenshots/119-docker-hub-dev-release-images.png) | [![Notifications for the five application builds](docs/screenshots/120-slack-dev-pipeline-notifications.png)](docs/screenshots/120-slack-dev-pipeline-notifications.png) |
+   | [![Five application image repositories](../screenshots/119-docker-hub-dev-release-images.png)](../screenshots/119-docker-hub-dev-release-images.png) | [![Notifications for the five application builds](../screenshots/120-slack-dev-pipeline-notifications.png)](../screenshots/120-slack-dev-pipeline-notifications.png) |
 
 3. Check the `dev` Deployments, pods, image digests, and rollout status using the commands in the verification steps below. Compare each Deployment's image digest with `release-images.txt` from that same application's build. The recorded Kubernetes output shows the five Deployments available, their pods running, and all five rollouts complete.
 
-   [![Development Deployments, pods, and successful rollouts](docs/screenshots/121-jenkins-dev-kubernetes-rollouts.png)](docs/screenshots/121-jenkins-dev-kubernetes-rollouts.png)
+   [![Development Deployments, pods, and successful rollouts](../screenshots/121-jenkins-dev-kubernetes-rollouts.png)](../screenshots/121-jenkins-dev-kubernetes-rollouts.png)
 
 ### 6.14 Verify the full merchant journey
 
@@ -3480,4 +3480,4 @@ Check the delivery chain, then submit a fictional merchant request and verify it
 
 Select the image to watch the completed deployment and fictional merchant journey.
 
-[![Watch the Loreon Pay end-to-end demonstration](docs/assets/loreon-pay-video-thumbnail.png)](https://drive.google.com/file/d/1ZoXSrOATSH4NFuTV_FlcUqYZo_CKNyuQ/view?usp=sharing)
+[![Watch the Loreon Pay end-to-end demonstration](../assets/loreon-pay-video-thumbnail.png)](https://drive.google.com/file/d/1ZoXSrOATSH4NFuTV_FlcUqYZo_CKNyuQ/view?usp=sharing)
