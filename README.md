@@ -49,35 +49,37 @@ The work starts with the client's requirements:
 | **Known costs** | The client receives an estimate before provisioning and a comparison with actual spend at handover. |
 | **A usable handover** | Another engineer can deploy, roll back, and diagnose common failures using the runbook. Limitations and unfinished work are documented. Resources are removed after the review. |
 
-### Constraints
-
-The engagement is limited to one AWS region and two weeks of engineering time. The brief sets a build-spend ceiling of about $80. Any design that exceeds it needs an explanation and an itemised estimate before resources are created. The monthly operating estimate is a separate figure.
-
-Defects may be fixed and configuration may be changed, but the deployment must not depend on rewriting the application.
+These are the client's requirements. The solution and evidence below distinguish what has been demonstrated from what still needs implementation or testing.
 
 # Proposed solution
 
-I will implement two solutions to give the client a choice of how to run Loreon Pay. The choice will depend on their budget, the failures they need to prepare for, and the experience of the team maintaining the platform. Each option will explain the design, its cost, and what it requires from the team. This will help the client compare the options and choose the one that fits their circumstances.
+This project explores two solutions to give the client a choice of how to run Loreon Pay. The choice depends on their budget, the failures they need to prepare for, and the experience of the team maintaining the platform. Each option will explain its design, cost, and operational requirements so the client can compare them.
 
-<details>
-<summary><strong>Supporting documentation</strong></summary>
-
-The following documents will accompany both solutions:
-
-| Document | What it explains |
-| --- | --- |
-| `DECISIONS.md` | The reasons for the design, the alternatives considered, and the trade-offs involved |
-| `RUNBOOK.md` | How to deploy, roll back, diagnose failures, recover the application, and remove the infrastructure; who tested the procedures and what they encountered |
-| `HANDOVER.md` | Estimated and actual costs, known risks and limitations, and recommended next steps |
-| Evidence directory | Test results, screenshots, terminal output, and timed checks showing how the solution meets the requirements |
-
-</details>
+The single-cluster solution has been built and demonstrated. The two-cluster approach remains a proposed alternative.
 
 ## Two approaches
 
-Each approach will have its own branch containing the infrastructure as code, delivery pipeline, deployment configuration, and operational documentation. Its README will explain the approach and link to the decisions, runbook, handover, evidence, and demo recording.
+Each approach is intended to have its own branch containing the infrastructure as code, delivery pipeline, deployment configuration, and operational documentation. Its README will explain the approach and link to its decisions, runbook, handover, evidence, and demonstration. The Approach A branch contains the implemented solution; the Approach B branch is planned for the alternative.
 
 | Approach | Summary |
 | --- | --- |
-| **Approach A ([Single multi-AZ EKS cluster](https://github.com/heyohjayy/loreon-pay-infrastructure/tree/single-EKS-cluster))** | `The application runs in one AWS EKS cluster, with its servers (worker nodes) distributed across several availability zones—separate locations within one AWS region. Dev, staging-qa, and production use separate namespaces within that same cluster. Terraform creates the infrastructure, Jenkins builds and deploys the application using Kubernetes manifests, and Prometheus and Grafana provide monitoring. Horizontal Pod Autoscaler (HPA) adjusts the number of application copies, while Karpenter adjusts worker-node capacity.` |
-| **Approach B (Two multi-AZ EKS clusters)** | `The complete application runs in two separate AWS EKS clusters in the same region. Each cluster has its own servers (worker nodes) distributed across several availability zones, so there are two clusters, each with a multi-AZ setup. Terraform creates the infrastructure, GitHub Actions builds and deploys the application using Helm, and CloudWatch provides monitoring. Each cluster has autoscaling, and Route 53 directs users to the application through load balancers.` |
+| **Approach A: [Single multi-AZ EKS cluster](https://github.com/heyohjayy/loreon-pay-infrastructure/tree/single-EKS-cluster)** | Five application services run in one Amazon EKS cluster, with worker nodes distributed across three Availability Zones in one AWS region. Development, staging-QA, and production use separate namespaces in that cluster. Terraform defines the infrastructure; Jenkins builds, scans, publishes, and deploys images to development. Prometheus and Grafana provide monitoring, with alerts sent to Slack. Horizontal Pod Autoscaler adjusts application replicas, and Karpenter is configured to provision worker capacity. |
+| **Approach B: Two multi-AZ EKS clusters (proposed)** | The alternative proposes running the complete application in two separate EKS clusters in one region. Each cluster would have its own workers spread across multiple Availability Zones. Terraform would define the infrastructure, GitHub Actions and Helm would deliver changes, and CloudWatch would provide monitoring. Each cluster would have autoscaling, and Route 53 would direct traffic through load balancers. This approach has not been implemented in the repository. |
+
+For Approach A, an earlier release was built and deployed manually across development, staging-QA, and production using the same image digests. A later Jenkins run built and deployed images to development. The Jenkins stages for automating staging and production are separate examples and have not been enabled or verified. Development builds with HIGH or CRITICAL image findings were marked **UNSTABLE** while deployment continued; those findings still require review. The demonstration uses fictional data.
+
+# Supporting documentation
+
+The links below lead to the Approach A documentation. Its decisions, runbook, and handover are being completed; the evidence page and demonstration are available for review. The proposed alternative would have its own documentation on its branch.
+
+<details>
+<summary>View supporting documentation</summary>
+
+| Document | What it explains |
+| --- | --- |
+| [DECISIONS.md](https://github.com/heyohjayy/loreon-pay-infrastructure/blob/single-EKS-cluster/DECISIONS.md) | The reasons for the design, the alternatives considered, and the trade-offs involved |
+| [RUNBOOK.md](https://github.com/heyohjayy/loreon-pay-infrastructure/blob/single-EKS-cluster/RUNBOOK.md) | How to deploy, roll back, diagnose failures, recover the application, and remove the infrastructure; who tested the procedures and what they encountered |
+| [HANDOVER.md](https://github.com/heyohjayy/loreon-pay-infrastructure/blob/single-EKS-cluster/HANDOVER.md) | Estimated and actual costs, known risks and limitations, and recommended next steps |
+| [Evidence directory](https://github.com/heyohjayy/loreon-pay-infrastructure/tree/single-EKS-cluster/docs/screenshots) | Screenshots, terminal output, and timed checks; the [evidence page](https://github.com/heyohjayy/loreon-pay-infrastructure/blob/single-EKS-cluster/docs/EVIDENCE.md) explains what was verified and links to the demonstration |
+
+</details>
