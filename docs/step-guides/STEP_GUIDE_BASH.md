@@ -10,6 +10,8 @@ The project begins with the application source code in the `main` branch. The `s
 
 ## Before you begin
 
+For ongoing deployment, release verification, rollback, diagnosis, recovery and infrastructure teardown, follow the [operations runbook](../../RUNBOOK.md).
+
 Use an AWS account in which you can create VPCs, EKS clusters, EC2 instances, IAM roles, and DynamoDB tables. On your Linux computer, install Bash, Git, curl, Python 3, the AWS CLI, Terraform, `kubectl`, Helm, Docker, and the AWS Session Manager plugin. The Jenkins host also uses Docker.
 
 The AWS resources in this guide incur charges while running. Use a separate working copy and account for practice, and keep the Terraform state file: it is needed to manage and destroy the resources. Terraform state and plan files stay out of Git.
