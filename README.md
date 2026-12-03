@@ -41,13 +41,13 @@ The delivery design connects Git, Jenkins, Docker Hub and Kubernetes:
 
 **Source revision → tests and security checks → image build → Docker Hub → Kubernetes rollout → live verification**
 
-Release identity comes from the source Git commit SHA, recorded image digests and deployment configuration. Application releases use rolling updates. Rollback selects an earlier release and restores its existing images and configuration from the release record.
+Release identity comes from the source Git commit SHA, recorded image digests and deployment configuration. Application releases use rolling updates. Rollback restores a verified previous Deployment revision or recorded digest. Check database compatibility and external configuration before reversing a release.
 
 ## 5. Scaling and monitoring
 
 As traffic increases, Horizontal Pod Autoscaler (HPA) adds application replicas when the configured utilization targets are exceeded. If those extra pods cannot fit on the existing workers, Karpenter provisions additional worker nodes that meet their resource and placement requirements. As demand falls, HPA reduces replica counts and Karpenter can consolidate underused capacity, within the configured scaling limits and disruption controls.
 
-Application replicas are distributed across AZs so a failure does not remove every copy of a service. The design also accounts for database replication and enough remaining capacity to serve traffic after an AZ failure. Autoscaling adds capacity as needed; the baseline capacity supports recovery while replacement workers start.
+Production prefers distributing application replicas across AZs as they scale. Each service starts with one replica, so a pod failure can interrupt service during replacement. Three workers provide scheduling locations across zones, while PostgreSQL and Redis each depend on a disk in one zone. Capacity after a worker loss, database recovery and sustained availability during AZ failure require separate testing.
 
 Prometheus collects metrics such as request rates, response times, errors and resource usage from the application and cluster. Grafana presents those metrics in dashboards so the operating team can see traffic patterns, investigate failures and assess scaling behaviour. Alert rules identify conditions that need attention and route notifications to the team's selected destination.
 

@@ -42,8 +42,8 @@ also includes ServiceMonitors, so the Prometheus Operator CRDs must be installed
 before applying it.
 
 The production HPAs start with one to three replicas per application and a
-70% CPU utilisation target. The placement preference and scaling behaviour need
-load and failure testing. PostgreSQL and Redis each run a single replica; their
+70% CPU utilisation target. The controlled UI load test demonstrated scaling from one replica to two and back.
+Placement during worker or zone failure and additional Karpenter capacity remain unverified. PostgreSQL and Redis each run a single replica; their
 failover and recovery remain to be verified. Downstream consumption of RabbitMQ
 order events has not been demonstrated.
 

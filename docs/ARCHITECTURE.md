@@ -44,9 +44,9 @@ The diagram and table identify the dependency names and images supplied for loca
 
 ## Persistence and availability
 
-The target data architecture uses Amazon RDS for MariaDB and AWS DynamoDB alongside self-managed PostgreSQL, Redis, and RabbitMQ. Database and broker replicas use persistent storage and service-specific replication and failover mechanisms. Production and non-production environments have separate data and access permissions.
+The target data architecture uses Amazon RDS for MariaDB and AWS DynamoDB alongside self-managed PostgreSQL, Redis, and RabbitMQ. PostgreSQL and Redis each use one persistent writer per environment. RabbitMQ uses three broker replicas and quorum queues. EBS disks remain bound to an Availability Zone. Production and non-production environments have separate data and access permissions.
 
-The development RDS definition uses a single Availability Zone for the short-lived test environment. The production configuration defines a separate RDS Multi-AZ DB instance, with a primary database and a standby in another Availability Zone. Production deployment and failover verification remain to be completed.
+The development RDS definition uses a single Availability Zone for the short-lived test environment. The production configuration defines a separate RDS Multi-AZ DB instance, with a primary database and a standby in another Availability Zone. Production was deployed manually and its merchant journey was demonstrated. Database failover and restore remain unverified.
 
 RabbitMQ quorum queues use three members across separate AZs to maintain a majority after the loss of one AZ. DynamoDB stores cart data across multiple AZs and has point-in-time recovery enabled. Backups and restoration procedures complement replication.
 
@@ -69,11 +69,11 @@ AWS Secrets Manager and workload identity provide access to credentials and AWS 
 
 Metrics Server supplies current CPU and memory usage to Kubernetes. Horizontal Pod Autoscaler (HPA) uses these metrics to adjust application replica counts. Karpenter provisions worker capacity for pods that cannot be scheduled on existing nodes. Resource requests, placement constraints, and disruption controls govern workload placement across AZs.
 
-Application Deployments use rolling updates. Rollback selects a previous release by Git SHA and restores its recorded images and configuration. Schema changes remain compatible with the release retained for recovery.
+Application Deployments use rolling updates. Rollback uses a verified previous Deployment revision or recorded image digest. The release engineer must check schema compatibility before recovery. A pod-template rollback leaves database changes and external configuration in place.
 
 ## Monitoring
 
-Prometheus collects application and cluster metrics, and Grafana presents them in dashboards. Alerts cover application availability, service health, data services, and resource capacity, with notifications sent to Slack.
+Prometheus collects application and cluster metrics, and Grafana presents them in dashboards. Configured alerts include capacity, pod failure and crash-loop conditions, with operational notifications sent to Slack. Capacity and failed-pod notifications were demonstrated. Full merchant activation success and service-level burn rates require additional instrumentation and alert validation.
 
 > [!NOTE]
-> The infrastructure and architecture choices stated above, the alternatives considered, and the trade-offs behind all decisions taken regarding the architecture used for this solution are explained in: [DECISIONS.md](../DECISIONS.md)  
+> The infrastructure and architecture choices stated above, the alternatives considered, and the trade-offs behind all decisions taken regarding the architecture used for this solution are explained in: [DECISIONS.md](../DECISIONS.md)

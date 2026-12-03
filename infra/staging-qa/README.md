@@ -4,7 +4,7 @@ The staging catalog uses the existing non-production RDS instance with its own
 database, `catalogdb_staging_qa`, and application login, `catalog_staging`.
 It uses the same catalog image digest verified in dev and verifies the RDS
 certificate and hostname. Dev and staging share the RDS instance's capacity and
-availability; production is planned to use separate data and access.
+availability; production uses a separate Multi-AZ catalog instance, data resources and workload access.
 
 | File | Purpose |
 | --- | --- |
