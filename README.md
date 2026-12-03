@@ -60,6 +60,7 @@ Prometheus collects metrics such as request rates, response times, errors and re
 | [JENKINS_PIPELINE.md](docs/JENKINS_PIPELINE.md) | CI/CD flow, Jenkinsfile stages, security checks and deployment to development |
 | [DECISIONS.md](DECISIONS.md) | Architecture choices, alternatives, trade-offs and the implications of changing those decisions |
 | [RUNBOOK.md](RUNBOOK.md) | Deployment, release verification, rollback, diagnosis, recovery and teardown |
+| [SERVICE_LEVELS.md](SERVICE_LEVELS.md) | Activation success measurement, illustrative reliability targets and error-budget guidance |
 | [HANDOVER.md](HANDOVER.md) | Estimated and actual costs, operating responsibilities, risks and priorities for the team's next phase |
 | [EVIDENCE.md](docs/EVIDENCE.md) | Screenshots, GIFs and recordings of the delivery pipeline, security checks, deployment, monitoring and live verification |
 

@@ -8,11 +8,6 @@ Thumbs.db
 
 # Local planning notes and reference pointers
 .local-notes/
-.codex-remote-attachments/
-/SERVICE_LEVELS.md
-/docs/screenshots/
-docs/LOCAL_VALIDATION.md
-docs/validation/
 
 # Build output (each service also carries its own .gitignore)
 __pycache__/
