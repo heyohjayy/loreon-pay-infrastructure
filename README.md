@@ -10,9 +10,11 @@ One VPC spans three availability zones in `eu-west-1` (Ireland). The layout plac
 
 The data layer is designed to use Amazon RDS for MariaDB for the catalog and AWS DynamoDB for carts, alongside containerized PostgreSQL, Redis and RabbitMQ. The [detailed architecture document](docs/ARCHITECTURE.md) explains the infrastructure layout, service connections, data storage and availability design.
 
-| Application architecture | Infrastructure architecture |
-| --- | --- |
-| [![Application services and dependencies](docs/architecture.svg)](docs/architecture.svg) | _Delyneo infrastructure diagram._ |
+[![Loreon Pay AWS infrastructure across three Availability Zones](docs/assets/loreon-pay-delyneo-infra-diagram.svg)](docs/assets/loreon-pay-delyneo-infra-diagram.svg)
+
+[Open the infrastructure diagram to zoom in](docs/assets/loreon-pay-delyneo-infra-diagram.svg). The ALB and database symbols show logical placement within the VPC. Their positions outside the subnet boxes do not assign them to specific subnets or Availability Zones. The labels describe their deployment scope.
+
+[![Application services and dependencies](docs/architecture.svg)](docs/architecture.svg)
 
 The application diagram shows the supplied local dependencies. In AWS, the catalog uses RDS for MariaDB and carts use managed DynamoDB.
 
