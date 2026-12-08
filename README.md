@@ -14,7 +14,9 @@ The data layer is designed to use Amazon RDS for MariaDB for the catalog and AWS
 | --- | --- |
 | <a href="docs/architecture.svg"><img src="docs/architecture.svg" alt="Application services and dependencies" width="500"></a> | <a href="https://heyohjayy.github.io/loreon-pay-infrastructure/"><img src="docs/assets/loreon-pay-delyneo-infra-diagram.png" alt="Loreon Pay AWS infrastructure across three Availability Zones" width="500"></a> |
 
-The application diagram shows the supplied local dependencies. In AWS, the catalog uses RDS for MariaDB and carts use managed DynamoDB.
+The application diagram on the left shows the supplied local dependencies. In AWS, the catalog uses RDS for MariaDB and carts use managed DynamoDB.
+
+The infrastructure diagram on the right is interactive. Click it or [open the interactive diagram here](https://heyohjayy.github.io/loreon-pay-infrastructure/) to zoom, search for resources and inspect their configuration. I created it using [Delyneo](https://github.com/heyohjayy/delyneo), an infrastructure diagramming tool I built.
 
 ## 2. Live View
 
