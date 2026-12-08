@@ -1,0 +1,37 @@
+name: Publish interactive infrastructure diagram
+
+on:
+  push:
+    branches: [single-EKS-cluster]
+    paths:
+      - docs/interactive-diagram/**
+      - .github/workflows/diagram-pages.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: diagram-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/single-EKS-cluster'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: docs/interactive-diagram
+      - name: Deploy diagram
+        id: deployment
+        uses: actions/deploy-pages@v4
