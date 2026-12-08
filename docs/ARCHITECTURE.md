@@ -24,9 +24,9 @@ The following table describes the infrastructure managed through Terraform. The 
 | Secrets integration | AWS Secrets Store CSI driver and provider EKS add-on for mounting Secrets Manager values in workloads |
 | Jenkins host | Private `t3.medium` EC2 instance, encrypted `gp3` root volume, security group, and IAM role for Systems Manager access |
 
-[![Loreon Pay AWS infrastructure across three Availability Zones](assets/loreon-pay-delyneo-infra-diagram.svg)](assets/loreon-pay-delyneo-infra-diagram.png)
+[![Loreon Pay AWS infrastructure across three Availability Zones](assets/loreon-pay-delyneo-infra-diagram.svg)](https://heyohjayy.github.io/loreon-pay-infrastructure/)
 
-[Open the infrastructure diagram to zoom in](assets/loreon-pay-delyneo-infra-diagram.png). The ALB and database symbols show logical placement within the VPC. Their positions outside the subnet boxes do not assign them to specific subnets or Availability Zones. The labels describe their deployment scope.
+[Open the interactive infrastructure diagram](https://heyohjayy.github.io/loreon-pay-infrastructure/). The ALB and database symbols show logical placement within the VPC. Their positions outside the subnet boxes do not assign them to specific subnets or Availability Zones. The labels describe their deployment scope.
 
 ## Application and data services
 
