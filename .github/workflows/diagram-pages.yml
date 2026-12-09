@@ -53,3 +53,17 @@ jobs:
           done
           echo "The public page did not match the committed diagram."
           exit 1
+
+  browser-check:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: single-EKS-cluster
+      - name: Test the README diagram link in Chrome
+        run: |
+          python -m venv "$RUNNER_TEMP/browser-check"
+          "$RUNNER_TEMP/browser-check/bin/pip" install --quiet selenium==4.29.0
+          "$RUNNER_TEMP/browser-check/bin/python" .github/scripts/check-diagram.py

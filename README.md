@@ -18,6 +18,9 @@ The application diagram on the left shows the supplied local dependencies. In AW
 
 The infrastructure diagram on the right is interactive. Click it or [open the interactive diagram here](https://heyohjayy.github.io/loreon-pay-infrastructure/) to zoom, search for resources and inspect their configuration. I created it using [Delyneo](https://github.com/heyohjayy/delyneo), an infrastructure diagramming tool I built.
 
+> [!TIP]
+> If the interactive page does not open, go to the [diagram file on GitHub](docs/interactive-diagram/index.html). Click **Download raw file** (the down arrow above the code). Open the downloaded `index.html` in your browser to zoom, search, and inspect resources.
+
 ## 2. Live View
 
 [![Watch the Loreon Pay end-to-end demonstration](docs/assets/loreon-pay-video-thumbnail.png)](https://drive.google.com/file/d/1ZoXSrOATSH4NFuTV_FlcUqYZo_CKNyuQ/view?usp=sharing)
