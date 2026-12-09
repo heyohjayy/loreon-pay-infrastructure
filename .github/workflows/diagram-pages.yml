@@ -6,6 +6,7 @@ on:
     branches: [single-EKS-cluster]
     paths:
       - docs/interactive-diagram/**
+      - .github/scripts/check-diagram.py
       - .github/workflows/diagram-pages.yml
 
 permissions:

@@ -24,7 +24,18 @@ with webdriver.Chrome(options=options) as browser:
     def scale():
         return browser.execute_script("return arguments[0].getCTM().a", layer)
 
-    before = scale()
+    # The opening animation fits the entire diagram into the viewport.
+    # Measure the zoom button only after that animation settles.
+    wait.until(lambda _: layer.get_attribute("transform"))
+    previous = [None]
+
+    def settled_scale(_):
+        current = scale()
+        stable = previous[0] == current
+        previous[0] = current
+        return current if stable else False
+
+    before = wait.until(settled_scale)
     browser.find_element(By.ID, "btn-zoom-in").click()
     after = wait.until(lambda _: scale() if scale() > before * 1.1 else False)
     print(f"Zoom increased from {before} to {after}")
