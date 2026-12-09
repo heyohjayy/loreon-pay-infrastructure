@@ -1,0 +1,30 @@
+name: Refresh the interactive infrastructure diagram
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  schedule:
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.day.outputs.publish }}
+    steps:
+      - id: day
+        name: Select alternate UTC days across month boundaries
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]] || (( $(date -u +%s) / 86400 % 2 == 0 )); then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    needs: schedule
+    if: needs.schedule.outputs.publish == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: heyohjayy/loreon-pay-infrastructure/.github/workflows/diagram-pages.yml@single-EKS-cluster
