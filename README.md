@@ -12,11 +12,11 @@ The data layer is designed to use Amazon RDS for MariaDB for the catalog and AWS
 
 | Application architecture | Infrastructure architecture |
 | --- | --- |
-| <a href="docs/architecture.svg"><img src="docs/architecture.svg" alt="Application services and dependencies" width="500"></a> | <a href="https://heyohjayy.github.io/loreon-pay-infrastructure/"><img src="docs/loreon-pay-delyneo-architecture-diagram.png" alt="Loreon Pay AWS infrastructure across three Availability Zones" width="500"></a> |
+| <a href="docs/architecture.svg"><img src="docs/architecture.svg" alt="Application services and dependencies" width="500"></a> | <a href="https://loreon-pay-infrastructure-diagram.vercel.app/"><img src="docs/loreon-pay-delyneo-architecture-diagram.png" alt="Loreon Pay AWS infrastructure across three Availability Zones" width="500"></a> |
 
 The application diagram on the left shows the supplied local dependencies. In AWS, the catalog uses RDS for MariaDB and carts use managed DynamoDB.
 
-The infrastructure diagram on the right is interactive. Click it or [open the interactive diagram here](https://heyohjayy.github.io/loreon-pay-infrastructure/) to zoom, search for resources and inspect their configuration. I created it using [Delyneo](https://github.com/heyohjayy/delyneo), an infrastructure diagramming tool I built.
+The infrastructure diagram on the right is interactive. Click it or [open the interactive diagram here](https://loreon-pay-infrastructure-diagram.vercel.app/) to zoom, search for resources and inspect their configuration. I created it using [Delyneo](https://github.com/heyohjayy/delyneo), an infrastructure diagramming tool I built.
 
 > [!TIP]
 > If the interactive page does not open, go to the [diagram file on GitHub](docs/interactive-diagram/index.html). Click **Download raw file** (the down arrow above the code). Open the downloaded `index.html` in your browser to zoom, search, and inspect resources.
